@@ -1,87 +1,93 @@
-# Contacts Management System API
-
-## Description
-Aplikasi ini adalah sebuah RESTful API yang memberikan pengguna kemampuan untuk mengelola daftar kontak mereka dengan efisien dan aman. Dengan mudah digunakan dan fungsionalitas yang kuat, aplikasi ini menjadi alat yang berguna dalam mengatur dan mengakses informasi kontak. Melalui API ini, pengguna dapat melakukan berbagai operasi seperti membuat, membaca, memperbarui, dan menghapus kontak. Setiap endpoint dijelaskan dengan jelas dalam struktur OpenAPI, memungkinkan integrasi yang mudah dengan aplikasi atau sistem lainnya. Dengan adanya keamanan yang diimplementasikan melalui penggunaan token JWT untuk otentikasi, API ini memberikan perlindungan yang andal terhadap akses yang tidak sah terhadap data kontak pengguna.
+# Contacts Management API
+It provides user registration and cookie-based JWT authentication, profile management, and per-user contact and address management (CRUD, contact search with pagination). Every contact and address is scoped to its owner, so users can only read or modify their own data.
 
 ## Key Features
 
-* Registrasi
-     - Pengguna dapat mendaftar dengan memberikan username, email, dan password.
-     - Input yang dimasukkan akan divalidasi, dan pengguna akan mendapatkan respons sesuai dengan hasil validasi.
+### User Management API
+- **Register:** Register a new user.
+- **Login:** Authenticate a user and receive a JWT in an httpOnly cookie.
+- **Get Profile:** Retrieve the current user's profile.
+- **Update Profile:** Update the current user's name and/or password.
+- **Logout:** Clear the auth cookie.
 
-* Log in
-     - Pengguna dapat melakukan autentikasi untuk masuk ke dalam aplikasi.
-     - Autentikasi dilakukan dengan menggunakan token JWT yang divalidasi.
-     - Setelah masuk, pengguna akan diberikan token JWT untuk otorisasi di setiap permintaan selanjutnya.
+### Contact Management API
+- **Create Contact:** Create a new contact.
+- **Get Contact:** Retrieve a contact by its ID.
+- **Update Contact:** Update a contact's details.
+- **Delete Contact:** Delete a contact by its ID, together with its addresses.
+- **Search Contacts:** Search contacts by name, email, or phone, with pagination.
 
-* User Profile
-     - Pengguna dapat melihat profil mereka sendiri setelah masuk ke dalam aplikasi.
-     - Informasi yang ditampilkan mencakup username dan nama pengguna.
+### Address Management API
+- **Create Address:** Add a new address to a contact.
+- **Get Address:** Retrieve an address of a contact by its ID.
+- **Update Address:** Update an address's details.
+- **Delete Address:** Delete an address by its ID.
+- **List Addresses:** Retrieve all addresses of a contact.
 
-* Update User Profile
-     - Pengguna dapat memperbarui informasi profil mereka.
-     - Informasi yang dapat diperbarui meliputi username dan password.
+## How to Run
 
-* Log out
-     - Pengguna dapat keluar dari aplikasi untuk mengakhiri sesi mereka.
-     - Setelah keluar, token JWT akan dinonaktifkan untuk mencegah akses yang tidak sah.
+### With Docker
 
-* Create Contact
-     - Pengguna dapat membuat kontak baru dengan menyediakan informasi seperti nama depan, nama belakang, email, dan nomor telepon.
+```bash
+# Requires Docker with Docker Compose v2.
 
-* Get Contact
-     - Pengguna dapat mengakses kontak yang tersimpan dalam aplikasi.
-     - Kontak dapat ditemukan berdasarkan nama, nomor telepon, atau email.
+# Clone the repository
+git clone https://github.com/ZeniErynt/contact-management-rest-api.git
+cd contact-management-rest-api
 
-* Update Contact
-     - Pengguna dapat memperbarui informasi kontak yang sudah ada.
-     - Informasi yang dapat diperbarui meliputi nama depan, nama belakang, email, dan nomor telepon.
+# Create the environment file from the template
+cp .env.example .env
 
-* Delete Contact
-     - Pengguna dapat menghapus kontak yang tidak diperlukan lagi dari daftar kontak mereka.
+# Generate a secret key, then paste it as TOKEN_SECRET_KEY in .env
+openssl rand -hex 32
 
-* Seacrh Contact
-     - Pengguna dapat mencari kontak berdasarkan nama, nomor telepon, atau email.
-     - Hasil pencarian akan ditampilkan dalam bentuk daftar kontak yang sesuai dengan kriteria pencarian pengguna.
+# Start MySQL, run the database migrations, and start the API on http://localhost:3000
+# DATABASE_URL is set by docker-compose.yml, no need to change it in .env
+docker compose up -d --build
 
-* Create Address
-     - Pengguna dapat menambahkan alamat baru dengan menyediakan informasi seperti alamat, kota, kode pos, negara, dan informasi tambahan jika diperlukan.
+# Follow the API logs
+docker compose logs -f app
 
-* Get Address
-     - Pengguna dapat melihat detail dari alamat yang tersimpan dalam aplikasi.
-     - Informasi yang ditampilkan mencakup alamat lengkap, kota, kode pos, negara, dan informasi tambahan jika ada.
+# Stop all services (add -v to also delete the database volume)
+docker compose down
+```
 
-* Update Address
-     - Pengguna dapat memperbarui informasi dari alamat yang sudah ada.
-     - Informasi yang dapat diperbarui meliputi alamat, kota, kode pos, negara, dan informasi tambahan.
+### Without Docker
 
-* Delete Address
-     - Pengguna dapat menghapus alamat yang tidak diperlukan lagi dari daftar alamat mereka.
+```bash
+# Requires Node.js 26 and a running MySQL 8 instance.
 
-* Search Address
-     - Pengguna dapat mencari alamat berdasarkan berbagai kriteria seperti nama kota, kode pos, atau negara.
-     - Hasil pencarian akan ditampilkan dalam bentuk daftar alamat yang sesuai dengan kriteria pencarian pengguna.
+# Clone the repository
+git clone https://github.com/ZeniErynt/contact-management-rest-api.git
+cd contact-management-rest-api
 
+# Create the environment file from the template
+cp .env.example .env
 
-## Development requirements
-Jika developer ingin menjalankan dan merevisi source code, maka perlu dilakukan langkah-langkah berikut:
+# Generate a secret key, then paste it as TOKEN_SECRET_KEY in .env
+openssl rand -hex 32
 
-### Technical Requirements
-    - Languages: TypeScript
-    - Frameworks: Express, Prisma, Zod, JSONwebtoken, Cookieparser, Bcrypt
+# Point DATABASE_URL in .env to your MySQL database, for example:
+# DATABASE_URL="mysql://<user>:<password>@localhost:3306/contact_management"
 
-### Running the Application
+# Install the dependencies
+npm install
 
-    git clone https://github.com/zennsketchy/ContactManagementSystem.git
+# Apply the database migrations and generate the Prisma client
+npx prisma migrate deploy
+npx prisma generate
 
-### Set Up
+# Compile the project and start the server on http://localhost:3000
+npm run build
+npm run start
+```
 
-     - `npm install` untuk menginstal dependensi back-end.
+### Running Tests
 
-     - `npx prisma migrate dev` untuk melakukan migrasi basis data dengan Prisma.
+```bash
+# Unit tests mock the database. Integration tests need the migrated MySQL database from DATABASE_URL,
+# for example the one from docker compose
+docker compose up -d db migrate
 
-     - `npx prisma generate`untuk genereate kode Prisma.
-
-     - `npm run build` untuk membangun proyek.
-     
-     - `npm run start` untuk memulai server.
+npm test
+```

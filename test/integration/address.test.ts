@@ -1,7 +1,7 @@
 import supertest, { Response } from "supertest";
 import { Address, Contact } from "@prisma/client";
-import { webApplication } from "../../src/app/web";
-import { prismaClient } from "../../src/app/database";
+import { app } from "../../src/server";
+import { prismaClient } from "../../src/model/database";
 import { TestUtil } from "../util/test-util";
 
 let contact: Contact;
@@ -24,7 +24,7 @@ async function createOtherUserContact(): Promise<Contact> {
 describe("POST /api/v1/contacts/:contactId/addresses", (): void => {
 
      it("should create an address", async (): Promise<void> => {
-          const response: Response = await supertest(webApplication)
+          const response: Response = await supertest(app)
                .post(`/api/v1/contacts/${contact.id}/addresses`)
                .set("Cookie", await TestUtil.login())
                .send({
@@ -42,7 +42,7 @@ describe("POST /api/v1/contacts/:contactId/addresses", (): void => {
      it("should save the address under the contact from the URL", async (): Promise<void> => {
           const secondContact: Contact = await TestUtil.createContact();
 
-          const response: Response = await supertest(webApplication)
+          const response: Response = await supertest(app)
                .post(`/api/v1/contacts/${contact.id}/addresses`)
                .set("Cookie", await TestUtil.login())
                .send({ country: "Indonesia", id: 999999, contact_id: secondContact.id, foo: "bar" });
@@ -55,7 +55,7 @@ describe("POST /api/v1/contacts/:contactId/addresses", (): void => {
      });
 
      it("should reject if data is invalid", async (): Promise<void> => {
-          const response: Response = await supertest(webApplication)
+          const response: Response = await supertest(app)
                .post(`/api/v1/contacts/${contact.id}/addresses`)
                .set("Cookie", await TestUtil.login())
                .send({ country: "", postal_code: "1" });
@@ -67,7 +67,7 @@ describe("POST /api/v1/contacts/:contactId/addresses", (): void => {
      it("should reject if contact is owned by another user", async (): Promise<void> => {
           const otherContact: Contact = await createOtherUserContact();
 
-          const response: Response = await supertest(webApplication)
+          const response: Response = await supertest(app)
                .post(`/api/v1/contacts/${otherContact.id}/addresses`)
                .set("Cookie", await TestUtil.login())
                .send({ country: "Indonesia" });
@@ -78,7 +78,7 @@ describe("POST /api/v1/contacts/:contactId/addresses", (): void => {
      });
 
      it("should reject if token is invalid", async (): Promise<void> => {
-          const response: Response = await supertest(webApplication)
+          const response: Response = await supertest(app)
                .post(`/api/v1/contacts/${contact.id}/addresses`)
                .set("Cookie", "login=salah")
                .send({ country: "Indonesia" });
@@ -94,7 +94,7 @@ describe("GET /api/v1/contacts/:contactId/addresses/:addressId", (): void => {
      it("should get an address", async (): Promise<void> => {
           const address: Address = await TestUtil.createAddress(contact.id);
 
-          const response: Response = await supertest(webApplication)
+          const response: Response = await supertest(app)
                .get(`/api/v1/contacts/${contact.id}/addresses/${address.id}`)
                .set("Cookie", await TestUtil.login());
 
@@ -108,7 +108,7 @@ describe("GET /api/v1/contacts/:contactId/addresses/:addressId", (): void => {
      it("should reject if address is not found", async (): Promise<void> => {
           const address: Address = await TestUtil.createAddress(contact.id);
 
-          const response: Response = await supertest(webApplication)
+          const response: Response = await supertest(app)
                .get(`/api/v1/contacts/${contact.id}/addresses/${address.id + 1}`)
                .set("Cookie", await TestUtil.login());
 
@@ -120,7 +120,7 @@ describe("GET /api/v1/contacts/:contactId/addresses/:addressId", (): void => {
           const secondContact: Contact = await TestUtil.createContact();
           const address: Address = await TestUtil.createAddress(secondContact.id);
 
-          const response: Response = await supertest(webApplication)
+          const response: Response = await supertest(app)
                .get(`/api/v1/contacts/${contact.id}/addresses/${address.id}`)
                .set("Cookie", await TestUtil.login());
 
@@ -132,7 +132,7 @@ describe("GET /api/v1/contacts/:contactId/addresses/:addressId", (): void => {
           const otherContact: Contact = await createOtherUserContact();
           const address: Address = await TestUtil.createAddress(otherContact.id);
 
-          const response: Response = await supertest(webApplication)
+          const response: Response = await supertest(app)
                .get(`/api/v1/contacts/${otherContact.id}/addresses/${address.id}`)
                .set("Cookie", await TestUtil.login());
 
@@ -147,7 +147,7 @@ describe("PUT /api/v1/contacts/:contactId/addresses/:addressId", (): void => {
      it("should update an address", async (): Promise<void> => {
           const address: Address = await TestUtil.createAddress(contact.id);
 
-          const response: Response = await supertest(webApplication)
+          const response: Response = await supertest(app)
                .put(`/api/v1/contacts/${contact.id}/addresses/${address.id}`)
                .set("Cookie", await TestUtil.login())
                .send({ country: "Malaysia", city: "Kuala Lumpur", street: "Jalan Ampang" });
@@ -164,7 +164,7 @@ describe("PUT /api/v1/contacts/:contactId/addresses/:addressId", (): void => {
           const secondContact: Contact = await TestUtil.createContact();
           const secondAddress: Address = await TestUtil.createAddress(secondContact.id);
 
-          const response: Response = await supertest(webApplication)
+          const response: Response = await supertest(app)
                .put(`/api/v1/contacts/${contact.id}/addresses/${address.id}`)
                .set("Cookie", await TestUtil.login())
                .send({ country: "Malaysia", street: "Jalan Ampang", id: secondAddress.id, contact_id: secondContact.id });
@@ -182,7 +182,7 @@ describe("PUT /api/v1/contacts/:contactId/addresses/:addressId", (): void => {
           const address: Address = await TestUtil.createAddress(contact.id);
           const otherContact: Contact = await createOtherUserContact();
 
-          const response: Response = await supertest(webApplication)
+          const response: Response = await supertest(app)
                .put(`/api/v1/contacts/${contact.id}/addresses/${address.id}`)
                .set("Cookie", await TestUtil.login())
                .send({ country: "Malaysia", street: "Jalan Ampang", contact: { connect: { id: otherContact.id } } });
@@ -195,7 +195,7 @@ describe("PUT /api/v1/contacts/:contactId/addresses/:addressId", (): void => {
      it("should reject if data is invalid", async (): Promise<void> => {
           const address: Address = await TestUtil.createAddress(contact.id);
 
-          const response: Response = await supertest(webApplication)
+          const response: Response = await supertest(app)
                .put(`/api/v1/contacts/${contact.id}/addresses/${address.id}`)
                .set("Cookie", await TestUtil.login())
                .send({ country: "Malaysia" });
@@ -207,7 +207,7 @@ describe("PUT /api/v1/contacts/:contactId/addresses/:addressId", (): void => {
      it("should reject if address is not found", async (): Promise<void> => {
           const address: Address = await TestUtil.createAddress(contact.id);
 
-          const response: Response = await supertest(webApplication)
+          const response: Response = await supertest(app)
                .put(`/api/v1/contacts/${contact.id}/addresses/${address.id + 1}`)
                .set("Cookie", await TestUtil.login())
                .send({ country: "Malaysia", street: "Jalan Ampang" });
@@ -223,7 +223,7 @@ describe("DELETE /api/v1/contacts/:contactId/addresses/:addressId", (): void => 
      it("should delete an address", async (): Promise<void> => {
           const address: Address = await TestUtil.createAddress(contact.id);
 
-          const response: Response = await supertest(webApplication)
+          const response: Response = await supertest(app)
                .delete(`/api/v1/contacts/${contact.id}/addresses/${address.id}`)
                .set("Cookie", await TestUtil.login());
 
@@ -236,7 +236,7 @@ describe("DELETE /api/v1/contacts/:contactId/addresses/:addressId", (): void => 
           const otherContact: Contact = await createOtherUserContact();
           const address: Address = await TestUtil.createAddress(otherContact.id);
 
-          const response: Response = await supertest(webApplication)
+          const response: Response = await supertest(app)
                .delete(`/api/v1/contacts/${otherContact.id}/addresses/${address.id}`)
                .set("Cookie", await TestUtil.login());
 
@@ -247,7 +247,7 @@ describe("DELETE /api/v1/contacts/:contactId/addresses/:addressId", (): void => 
      it("should reject if address is not found", async (): Promise<void> => {
           const address: Address = await TestUtil.createAddress(contact.id);
 
-          const response: Response = await supertest(webApplication)
+          const response: Response = await supertest(app)
                .delete(`/api/v1/contacts/${contact.id}/addresses/${address.id + 1}`)
                .set("Cookie", await TestUtil.login());
 
@@ -263,7 +263,7 @@ describe("GET /api/v1/contacts/:contactId/addresses", (): void => {
           await TestUtil.createAddress(contact.id);
           await TestUtil.createAddress(contact.id);
 
-          const response: Response = await supertest(webApplication)
+          const response: Response = await supertest(app)
                .get(`/api/v1/contacts/${contact.id}/addresses`)
                .set("Cookie", await TestUtil.login());
 
@@ -272,7 +272,7 @@ describe("GET /api/v1/contacts/:contactId/addresses", (): void => {
      });
 
      it("should return an empty list if the contact has no address", async (): Promise<void> => {
-          const response: Response = await supertest(webApplication)
+          const response: Response = await supertest(app)
                .get(`/api/v1/contacts/${contact.id}/addresses`)
                .set("Cookie", await TestUtil.login());
 
@@ -284,7 +284,7 @@ describe("GET /api/v1/contacts/:contactId/addresses", (): void => {
           const otherContact: Contact = await createOtherUserContact();
           await TestUtil.createAddress(otherContact.id);
 
-          const response: Response = await supertest(webApplication)
+          const response: Response = await supertest(app)
                .get(`/api/v1/contacts/${otherContact.id}/addresses`)
                .set("Cookie", await TestUtil.login());
 

@@ -1,7 +1,7 @@
 import { Address, Contact } from '@prisma/client';
 import supertest, { Response } from 'supertest';
-import { webApplication } from './../../src/app/web';
-import { prismaClient } from './../../src/app/database';
+import { app } from './../../src/server';
+import { prismaClient } from './../../src/model/database';
 import bcrypt from 'bcrypt';
 
 export class TestUtil {
@@ -29,7 +29,7 @@ export class TestUtil {
      };
 
      static async login(username : string = "testt", password : string = "Testt") : Promise<string> {
-          const response : Response = await supertest(webApplication)
+          const response : Response = await supertest(app)
                .post("/api/v1/users/login")
                .send({ username, password });
 

@@ -1,6 +1,6 @@
 import { NextFunction, Request, Response } from "express";
 import { UserService } from "../service/user-service";
-import { RequestUserValidator } from "../types/request-middleware";
+import { AuthenticatedRequest } from "../middleware/auth-middleware";
 import { json } from "../util/http-response";
 import { TokenUtil } from "../util/tokenUtil";
 import { validate } from "../util/validation";
@@ -43,7 +43,7 @@ export class UserController {
           }
      }
 
-     public static async getProfile(req: RequestUserValidator, res: Response, next: NextFunction): Promise<void> {
+     public static async getProfile(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
           try {
                const user: UserResponse = await UserService.getProfile(req.user!);
 
@@ -53,7 +53,7 @@ export class UserController {
           }
      }
 
-     public static async updateProfile(req: RequestUserValidator, res: Response, next: NextFunction): Promise<void> {
+     public static async updateProfile(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
           try {
                const request: UserUpdateRequest = validate(UserRules.update, req.body);
 
@@ -65,7 +65,7 @@ export class UserController {
           }
      }
 
-     public static async logout(req: RequestUserValidator, res: Response): Promise<void> {
+     public static async logout(req: AuthenticatedRequest, res: Response): Promise<void> {
           res.clearCookie("login");
 
           json(res, 200, "User logged out successfully", "OK", {});

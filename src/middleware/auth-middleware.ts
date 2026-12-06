@@ -1,30 +1,36 @@
 import { NextFunction, Request, Response } from "express";
-import jwt, { JwtPayload } from 'jsonwebtoken';
-import { RequestUserValidator } from "../types/request-middleware";
-import { prismaClient } from "../app/database";
 import { User } from "@prisma/client";
+import { JWTPayload } from "jose";
+import { prismaClient } from "../model/database";
+import { json } from "../util/http-response";
+import { TokenUtil } from "../util/tokenUtil";
 
-export async function authMiddleware(request: RequestUserValidator, response: Response, next: NextFunction): Promise<void> {
-     const userToken = request.cookies["login"];
+export interface AuthenticatedRequest extends Request {
+     user?: User;
+}
 
-     if (userToken) {
+export async function authenticationMiddleware(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
+     const accessToken: string | undefined = req.cookies["login"];
+
+     if (accessToken) {
           try {
-               const decodeToken: string | JwtPayload = jwt.verify(userToken, process.env.TOKEN_SECRET_KEY!);
+               const decodeToken: JWTPayload = await TokenUtil.verify(accessToken);
 
-               const findUser: User | null = await prismaClient.user.findUnique({
-                    where: { username: decodeToken.username }
+               const user: User | null = await prismaClient.user.findUnique({
+                    where: { username: String(decodeToken.username) }
                });
 
-               if (!findUser) {
-                    response.status(400).json({ success: false, message: "Access denied", data: {} });
+               if (!user) {
+                    json(res, 400, "Access denied", {}, "Missing or invalid token");
+                    return;
                }
 
-               request.user = findUser!;
+               req.user = user;
                next();
           } catch (error) {
-               response.status(400).json({ success: false, message: "Access denied", data: {} });
+               json(res, 400, "Access denied", {}, "Missing or invalid token");
           }
      } else {
-          response.status(400).json({ success: false, message: "Access denied", data: {} });
+          json(res, 400, "Access denied", {}, "Missing or invalid token");
      }
 }

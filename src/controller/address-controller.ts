@@ -1,6 +1,6 @@
 import { NextFunction, Response } from "express";
 import { AddressService } from "../service/address-service";
-import { RequestUserValidator } from "../types/request-middleware";
+import { AuthenticatedRequest } from "../middleware/auth-middleware";
 import { json } from "../util/http-response";
 import { validate } from "../util/validation";
 import {
@@ -12,7 +12,7 @@ import {
 
 export class AddressController {
 
-     public static async createAddress(req: RequestUserValidator, res: Response, next: NextFunction): Promise<void> {
+     public static async createAddress(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
           try {
                const request: AddressCreateRequest = validate(AddressRules.create, req.body);
 
@@ -26,7 +26,7 @@ export class AddressController {
           }
      }
 
-     public static async getAddressById(req: RequestUserValidator, res: Response, next: NextFunction): Promise<void> {
+     public static async getAddressById(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
           try {
                const address: AddressResponse = await AddressService.getAddressById(
                     req.user!.username, Number(req.params.contactId), Number(req.params.addressId)
@@ -38,7 +38,7 @@ export class AddressController {
           }
      }
 
-     public static async updateAddress(req: RequestUserValidator, res: Response, next: NextFunction): Promise<void> {
+     public static async updateAddress(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
           try {
                const request: AddressUpdateRequest = validate(AddressRules.update, req.body);
 
@@ -52,7 +52,7 @@ export class AddressController {
           }
      }
 
-     public static async deleteAddress(req: RequestUserValidator, res: Response, next: NextFunction): Promise<void> {
+     public static async deleteAddress(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
           try {
                await AddressService.deleteAddress(
                     req.user!.username, Number(req.params.contactId), Number(req.params.addressId)
@@ -64,7 +64,7 @@ export class AddressController {
           }
      }
 
-     public static async listAddresses(req: RequestUserValidator, res: Response, next: NextFunction): Promise<void> {
+     public static async listAddresses(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
           try {
                const addresses: AddressResponse[] = await AddressService.listAddresses(
                     req.user!.username, Number(req.params.contactId)

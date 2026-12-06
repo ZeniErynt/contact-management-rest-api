@@ -1,7 +1,7 @@
 import bcrypt from "bcrypt";
 import { User } from "@prisma/client";
 import { ZodError } from "zod";
-import { prismaClient } from "../../src/app/database";
+import { prismaClient } from "../../src/model/database";
 import { UserService } from "../../src/service/user-service";
 import {
      UserRules,
@@ -10,7 +10,7 @@ import {
      UserInvalidCredentialsError
 } from "../../src/model/user";
 
-jest.mock("../../src/app/database", () => ({
+jest.mock("../../src/model/database", () => ({
      prismaClient: {
           user: {
                count: jest.fn(),

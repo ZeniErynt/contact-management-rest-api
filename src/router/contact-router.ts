@@ -1,11 +1,11 @@
 import { Router } from "express";
 import { ContactController } from "../controller/contact-controller";
-import { authMiddleware } from "../middleware/auth-middleware";
+import { authenticationMiddleware } from "../middleware/auth-middleware";
 
 export const contactRouter: Router = Router();
 
 // Private
-contactRouter.use(authMiddleware);
+contactRouter.use(authenticationMiddleware);
 
 contactRouter.post("/", ContactController.createContact);
 contactRouter.get("/search", ContactController.searchContacts);

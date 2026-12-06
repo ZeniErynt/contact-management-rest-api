@@ -1,6 +1,6 @@
 import { NextFunction, Response } from "express";
 import { ContactService } from "../service/contact-service";
-import { RequestUserValidator } from "../types/request-middleware";
+import { AuthenticatedRequest } from "../middleware/auth-middleware";
 import { json } from "../util/http-response";
 import { validate } from "../util/validation";
 import {
@@ -14,7 +14,7 @@ import {
 
 export class ContactController {
 
-     public static async createContact(req: RequestUserValidator, res: Response, next: NextFunction): Promise<void> {
+     public static async createContact(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
           try {
                const request: ContactCreateRequest = validate(ContactRules.create, req.body);
 
@@ -26,7 +26,7 @@ export class ContactController {
           }
      }
 
-     public static async getContactById(req: RequestUserValidator, res: Response, next: NextFunction): Promise<void> {
+     public static async getContactById(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
           try {
                const contact: ContactResponse =
                     await ContactService.getContactById(req.user!.username, Number(req.params.contactId));
@@ -37,7 +37,7 @@ export class ContactController {
           }
      }
 
-     public static async updateContact(req: RequestUserValidator, res: Response, next: NextFunction): Promise<void> {
+     public static async updateContact(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
           try {
                const request: ContactUpdateRequest = validate(ContactRules.update, req.body);
 
@@ -50,7 +50,7 @@ export class ContactController {
           }
      }
 
-     public static async deleteContact(req: RequestUserValidator, res: Response, next: NextFunction): Promise<void> {
+     public static async deleteContact(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
           try {
                await ContactService.deleteContact(req.user!.username, Number(req.params.contactId));
 
@@ -60,7 +60,7 @@ export class ContactController {
           }
      }
 
-     public static async searchContacts(req: RequestUserValidator, res: Response, next: NextFunction): Promise<void> {
+     public static async searchContacts(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
           try {
                const request: ContactSearchRequest = validate(ContactRules.search, req.query);
 

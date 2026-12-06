@@ -1,6 +1,6 @@
 import { Contact } from "@prisma/client";
 import { ZodType, ZodTypeDef, z } from "zod";
-import { ResponseError } from "../error/response-error";
+import { ResponseError } from "./response-error";
 
 // Domain DTO
 export type ContactCreateRequest = {

@@ -1,5 +1,5 @@
 import { Contact, Prisma } from "@prisma/client";
-import { prismaClient } from "../app/database";
+import { prismaClient } from "../model/database";
 import {
      ContactCreateRequest,
      ContactResponse,

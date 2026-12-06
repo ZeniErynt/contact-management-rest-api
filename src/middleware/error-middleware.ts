@@ -1,19 +1,22 @@
 import { NextFunction, Request, Response } from "express";
 import { ZodError } from "zod";
-import { ResponseError } from "../error/response-error";
+import { ResponseError } from "../model/response-error";
+import { json } from "../util/http-response";
 
-export function errorMiddleware(error : Error, request : Request, response : Response, next : NextFunction) : void {
-     if (error instanceof ZodError) {
-          const handleIssueZod = error.issues.map(issue => (
+export function errorMiddleware(err: Error, req: Request, res: Response, next: NextFunction): void {
+     if (err instanceof ZodError) {
+          const handleIssueZod = err.issues.map(issue => (
                { path: issue.path.join("."), message: issue.message }
           ));
 
-          response.status(400).json({ success: false, message: "Validation failed. Please check your input.", errors: handleIssueZod, data: {} });
+          json(res, 400, "Validation failed. Please check your input.", {}, handleIssueZod);
+          return;
      }
 
-     if (error instanceof ResponseError) {
-          response.status(error.status).json({ success: false, message: error.message, data: {} });
+     if (err instanceof ResponseError) {
+          json(res, err.status, err.message, {}, err.errors);
+          return;
      }
 
-     response.status(500).json({ errors: "Internal server erorrs"});
+     json(res, 500, "Internal server error", {}, "Internal server error");
 }

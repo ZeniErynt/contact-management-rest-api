@@ -1,6 +1,6 @@
 import { User } from "@prisma/client";
 import { ZodType, z } from "zod";
-import { ResponseError } from "../error/response-error";
+import { ResponseError } from "./response-error";
 
 // Domain DTO
 export type UserRegisterRequest = {

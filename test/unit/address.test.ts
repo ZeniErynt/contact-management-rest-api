@@ -1,10 +1,10 @@
 import { Address, Contact } from "@prisma/client";
-import { prismaClient } from "../../src/app/database";
+import { prismaClient } from "../../src/model/database";
 import { AddressService } from "../../src/service/address-service";
 import { AddressRules, toAddressResponse, AddressNotFoundError } from "../../src/model/address";
 import { ContactNotFoundError } from "../../src/model/contact";
 
-jest.mock("../../src/app/database", () => ({
+jest.mock("../../src/model/database", () => ({
      prismaClient: {
           contact: {
                findFirst: jest.fn()

@@ -1,7 +1,7 @@
 import supertest, { Response } from "supertest";
 import bcrypt from "bcrypt";
-import { webApplication } from "../../src/app/web";
-import { prismaClient } from "../../src/app/database";
+import { app } from "../../src/server";
+import { prismaClient } from "../../src/model/database";
 import { TestUtil } from "../util/test-util";
 
 describe("POST /api/v1/users/register", (): void => {
@@ -11,7 +11,7 @@ describe("POST /api/v1/users/register", (): void => {
      });
 
      it("should register a new user", async (): Promise<void> => {
-          const response: Response = await supertest(webApplication)
+          const response: Response = await supertest(app)
                .post("/api/v1/users/register")
                .send({ username: "testt", name: "testt", password: "Testt" });
 
@@ -20,7 +20,7 @@ describe("POST /api/v1/users/register", (): void => {
      });
 
      it("should ignore fields that are not part of the request", async (): Promise<void> => {
-          const response: Response = await supertest(webApplication)
+          const response: Response = await supertest(app)
                .post("/api/v1/users/register")
                .send({
                     username: "testt", name: "testt", password: "Testt",
@@ -32,7 +32,7 @@ describe("POST /api/v1/users/register", (): void => {
      });
 
      it("should reject if data is invalid", async (): Promise<void> => {
-          const response: Response = await supertest(webApplication)
+          const response: Response = await supertest(app)
                .post("/api/v1/users/register")
                .send({ username: "", name: "", password: "" });
 
@@ -44,7 +44,7 @@ describe("POST /api/v1/users/register", (): void => {
      it("should reject if username already exists", async (): Promise<void> => {
           await TestUtil.createUser();
 
-          const response: Response = await supertest(webApplication)
+          const response: Response = await supertest(app)
                .post("/api/v1/users/register")
                .send({ username: "testt", name: "testt", password: "Testt" });
 
@@ -65,7 +65,7 @@ describe("POST /api/v1/users/login", (): void => {
      });
 
      it("should login and set the auth cookie", async (): Promise<void> => {
-          const response: Response = await supertest(webApplication)
+          const response: Response = await supertest(app)
                .post("/api/v1/users/login")
                .send({ username: "testt", password: "Testt" });
 
@@ -75,7 +75,7 @@ describe("POST /api/v1/users/login", (): void => {
      });
 
      it("should reject if data is invalid", async (): Promise<void> => {
-          const response: Response = await supertest(webApplication)
+          const response: Response = await supertest(app)
                .post("/api/v1/users/login")
                .send({ username: "", password: "" });
 
@@ -84,7 +84,7 @@ describe("POST /api/v1/users/login", (): void => {
      });
 
      it("should reject if password is wrong", async (): Promise<void> => {
-          const response: Response = await supertest(webApplication)
+          const response: Response = await supertest(app)
                .post("/api/v1/users/login")
                .send({ username: "testt", password: "Wrongpass" });
 
@@ -93,7 +93,7 @@ describe("POST /api/v1/users/login", (): void => {
      });
 
      it("should reject if user does not exist", async (): Promise<void> => {
-          const response: Response = await supertest(webApplication)
+          const response: Response = await supertest(app)
                .post("/api/v1/users/login")
                .send({ username: "nobody", password: "Testt" });
 
@@ -114,7 +114,7 @@ describe("GET /api/v1/users/me", (): void => {
      });
 
      it("should get the current user", async (): Promise<void> => {
-          const response: Response = await supertest(webApplication)
+          const response: Response = await supertest(app)
                .get("/api/v1/users/me")
                .set("Cookie", await TestUtil.login());
 
@@ -123,7 +123,7 @@ describe("GET /api/v1/users/me", (): void => {
      });
 
      it("should reject if token is invalid", async (): Promise<void> => {
-          const response: Response = await supertest(webApplication)
+          const response: Response = await supertest(app)
                .get("/api/v1/users/me")
                .set("Cookie", "login=salah");
 
@@ -132,7 +132,7 @@ describe("GET /api/v1/users/me", (): void => {
      });
 
      it("should reject if cookie is missing", async (): Promise<void> => {
-          const response: Response = await supertest(webApplication).get("/api/v1/users/me");
+          const response: Response = await supertest(app).get("/api/v1/users/me");
 
           expect(response.statusCode).toBe(400);
           expect(response.body.errors).toBe("Missing or invalid token");
@@ -152,7 +152,7 @@ describe("PATCH /api/v1/users/update", (): void => {
      });
 
      it("should update the name", async (): Promise<void> => {
-          const response: Response = await supertest(webApplication)
+          const response: Response = await supertest(app)
                .patch("/api/v1/users/update")
                .set("Cookie", await TestUtil.login())
                .send({ name: "testlagi" });
@@ -162,7 +162,7 @@ describe("PATCH /api/v1/users/update", (): void => {
      });
 
      it("should hash the new password so the user can login with it", async (): Promise<void> => {
-          const response: Response = await supertest(webApplication)
+          const response: Response = await supertest(app)
                .patch("/api/v1/users/update")
                .set("Cookie", await TestUtil.login())
                .send({ password: "TestLagi" });
@@ -173,7 +173,7 @@ describe("PATCH /api/v1/users/update", (): void => {
           expect(await bcrypt.compare("TestLagi", user!.password)).toBe(true);
 
           await TestUtil.login("testt", "TestLagi");
-          const oldLogin: Response = await supertest(webApplication)
+          const oldLogin: Response = await supertest(app)
                .post("/api/v1/users/login")
                .send({ username: "testt", password: "Testt" });
           expect(oldLogin.statusCode).toBe(401);
@@ -185,7 +185,7 @@ describe("PATCH /api/v1/users/update", (): void => {
                data: { first_name: "contactofother", username: "otherr" }
           });
 
-          const response: Response = await supertest(webApplication)
+          const response: Response = await supertest(app)
                .patch("/api/v1/users/update")
                .set("Cookie", await TestUtil.login())
                .send({ contacts: { connect: { id: contact.id } } });
@@ -197,7 +197,7 @@ describe("PATCH /api/v1/users/update", (): void => {
      });
 
      it("should reject if data is invalid", async (): Promise<void> => {
-          const response: Response = await supertest(webApplication)
+          const response: Response = await supertest(app)
                .patch("/api/v1/users/update")
                .set("Cookie", await TestUtil.login())
                .send({ name: "", password: "" });
@@ -207,7 +207,7 @@ describe("PATCH /api/v1/users/update", (): void => {
      });
 
      it("should reject if token is invalid", async (): Promise<void> => {
-          const response: Response = await supertest(webApplication)
+          const response: Response = await supertest(app)
                .patch("/api/v1/users/update")
                .set("Cookie", "login=salah")
                .send({ name: "testlagi" });
@@ -229,7 +229,7 @@ describe("DELETE /api/v1/users/logout", (): void => {
      });
 
      it("should logout and clear the auth cookie", async (): Promise<void> => {
-          const response: Response = await supertest(webApplication)
+          const response: Response = await supertest(app)
                .delete("/api/v1/users/logout")
                .set("Cookie", await TestUtil.login());
 
@@ -239,7 +239,7 @@ describe("DELETE /api/v1/users/logout", (): void => {
      });
 
      it("should reject if token is invalid", async (): Promise<void> => {
-          const response: Response = await supertest(webApplication)
+          const response: Response = await supertest(app)
                .delete("/api/v1/users/logout")
                .set("Cookie", "login=salah");
 

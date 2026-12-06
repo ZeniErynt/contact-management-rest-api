@@ -1,5 +1,5 @@
 import { Address, Contact } from "@prisma/client";
-import { prismaClient } from "../app/database";
+import { prismaClient } from "../model/database";
 import { ContactNotFoundError } from "../model/contact";
 import {
      AddressCreateRequest,

@@ -1,9 +1,9 @@
 import { Contact } from "@prisma/client";
-import { prismaClient } from "../../src/app/database";
+import { prismaClient } from "../../src/model/database";
 import { ContactService } from "../../src/service/contact-service";
 import { ContactRules, toContactResponse, ContactNotFoundError } from "../../src/model/contact";
 
-jest.mock("../../src/app/database", () => ({
+jest.mock("../../src/model/database", () => ({
      prismaClient: {
           contact: {
                create: jest.fn(),
