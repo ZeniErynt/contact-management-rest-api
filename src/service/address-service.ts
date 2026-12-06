@@ -1,119 +1,80 @@
-import { Address, Contact, User } from "@prisma/client";
-import { AddressOperationOutcome, AddressCreateRequest, AddressGetRequest, convertToAddressResponseOutcome, AddressUpdateRequest, AddressRemoveRequest } from "../model/address-management";
-import { Validation } from "../validation/validation";
-import { AddressInputValidation } from "../validation/addresss-validation";
+import { Address, Contact } from "@prisma/client";
 import { prismaClient } from "../app/database";
-import { ResponseError } from "../error/response-error";
+import { ContactNotFoundError } from "../model/contact";
+import {
+     AddressCreateRequest,
+     AddressResponse,
+     AddressUpdateRequest,
+     toAddressResponse,
+     AddressNotFoundError
+} from "../model/address";
 
 export class AddressService {
 
-     static async submitCreateAddress(userPayload: User, inputAddressCreateRequest: AddressCreateRequest): Promise<AddressOperationOutcome> {
-          Validation.validate(AddressInputValidation.CREATE_VALIDATION_RULES, inputAddressCreateRequest);
-     
-          const checkContactMustExist: Contact | null = await prismaClient.contact.findFirst({
-               where: { username: userPayload.username, id: inputAddressCreateRequest.contact_id }
+     public static async createAddress(username: string, contactId: number, req: AddressCreateRequest): Promise<AddressResponse> {
+          const contact: Contact = await AddressService.findContactOrThrow(username, contactId);
+
+          const address: Address = await prismaClient.address.create({
+               data: { ...req, contact_id: contact.id }
           });
-     
-          if (!checkContactMustExist) {
-               throw new ResponseError(404, "Contact not found");
-          }
-          
-          const createRecord = await prismaClient.address.create({
-               data: inputAddressCreateRequest
-          });
-     
-          return convertToAddressResponseOutcome(createRecord);
-     }
-     
-     static async submitGetAddress(userPayload: User, inputAddressGetRequest: AddressGetRequest): Promise<AddressOperationOutcome> {
-          Validation.validate(AddressInputValidation.GET_VALIDATION_RULES, inputAddressGetRequest);
-     
-          const checkContactMustExist: Contact | null = await prismaClient.contact.findFirst({
-               where: { username: userPayload.username, id: inputAddressGetRequest.contact_id }
-          });
-     
-          if (!checkContactMustExist) {
-               throw new ResponseError(404, "Contact not found");
-          }
-     
-          const checkAddressMustExist: Address | null = await prismaClient.address.findFirst({
-               where: { id: inputAddressGetRequest.id, contact_id: inputAddressGetRequest.contact_id }
-          });
-     
-          if (!checkAddressMustExist) {
-               throw new ResponseError(404, "Address not found");
-          }
-     
-          return convertToAddressResponseOutcome(checkAddressMustExist);
+          return toAddressResponse(address);
      }
 
-     static async submitUpdateAddress(userPayload: User, inputAddressUpdateRequest: AddressUpdateRequest): Promise<AddressOperationOutcome> {
-          Validation.validate(AddressInputValidation.UPDATE_VALIDATION_RULES, inputAddressUpdateRequest);
+     public static async getAddressById(username: string, contactId: number, addressId: number): Promise<AddressResponse> {
+          const contact: Contact = await AddressService.findContactOrThrow(username, contactId);
+          const address: Address = await AddressService.findAddressOrThrow(contact.id, addressId);
 
-          const checkContactMustExist: Contact | null = await prismaClient.contact.findFirst({
-               where: { username: userPayload.username, id: inputAddressUpdateRequest.contact_id }
-          });
-     
-          if (!checkContactMustExist) {
-               throw new ResponseError(404, "Contact not found");
-          }
-     
-          const checkAddressMustExist: Address | null = await prismaClient.address.findFirst({
-               where: { id: inputAddressUpdateRequest.id, contact_id: inputAddressUpdateRequest.contact_id }
-          });
-     
-          if (!checkAddressMustExist) {
-               throw new ResponseError(404, "Address not found");
-          }
-
-          const updateRecordAddress: Address = await prismaClient.address.update({
-               where: { id: inputAddressUpdateRequest.id, contact_id: inputAddressUpdateRequest.contact_id },
-               data: inputAddressUpdateRequest
-          });
-
-          return convertToAddressResponseOutcome(updateRecordAddress);
+          return toAddressResponse(address);
      }
 
-     static async submitRemoveAddress(userPayload: User, inputAddressRemoveRequest: AddressRemoveRequest): Promise<AddressOperationOutcome> {
-          Validation.validate(AddressInputValidation.REMOVE_VALIDAtION_RULES, inputAddressRemoveRequest);
+     public static async updateAddress(username: string, contactId: number, addressId: number, req: AddressUpdateRequest): Promise<AddressResponse> {
+          const contact: Contact = await AddressService.findContactOrThrow(username, contactId);
+          const existingAddress: Address = await AddressService.findAddressOrThrow(contact.id, addressId);
 
-          const checkContactMustExist: Contact | null = await prismaClient.contact.findFirst({
-               where: { username: userPayload.username, id: inputAddressRemoveRequest.contact_id }
+          const address: Address = await prismaClient.address.update({
+               where: { id: existingAddress.id },
+               data: req
           });
-     
-          if (!checkContactMustExist) {
-               throw new ResponseError(404, "Contact not found");
-          }
-     
-          const checkAddressMustExist: Address | null = await prismaClient.address.findFirst({
-               where: { id: inputAddressRemoveRequest.id, contact_id: inputAddressRemoveRequest.contact_id }
-          });
-     
-          if (!checkAddressMustExist) {
-               throw new ResponseError(404, "Address not found");
-          }
-
-          const deleteRecordAddress: Address = await prismaClient.address.delete({
-               where: { id: inputAddressRemoveRequest.id, contact_id: inputAddressRemoveRequest.contact_id }
-          });
-
-          return convertToAddressResponseOutcome(deleteRecordAddress);
+          return toAddressResponse(address);
      }
 
-     static async submitlistAddressesByContact(userPayload: User, contactId: number): Promise<AddressOperationOutcome[]> {
-          const checkContactMustExist: Contact | null = await prismaClient.contact.findFirst({
-               where: { username: userPayload.username, id: contactId }
+     public static async deleteAddress(username: string, contactId: number, addressId: number): Promise<AddressResponse> {
+          const contact: Contact = await AddressService.findContactOrThrow(username, contactId);
+          const existingAddress: Address = await AddressService.findAddressOrThrow(contact.id, addressId);
+
+          const address: Address = await prismaClient.address.delete({
+               where: { id: existingAddress.id }
           });
-     
-          if (!checkContactMustExist) {
-               throw new ResponseError(404, "Contact not found");
+          return toAddressResponse(address);
+     }
+
+     public static async listAddresses(username: string, contactId: number): Promise<AddressResponse[]> {
+          const contact: Contact = await AddressService.findContactOrThrow(username, contactId);
+
+          const addresses: Address[] = await prismaClient.address.findMany({
+               where: { contact_id: contact.id }
+          });
+          return addresses.map(toAddressResponse);
+     }
+
+     private static async findContactOrThrow(username: string, contactId: number): Promise<Contact> {
+          const contact: Contact | null = await prismaClient.contact.findFirst({
+               where: { id: contactId, username: username }
+          });
+          if (!contact) {
+               throw new ContactNotFoundError(404, "Rejected to find a contact", "Contact not found");
           }
+          return contact;
+     }
 
-          const addressesByContactId: Address[] = await prismaClient.address.findMany({
-               where: { contact_id: contactId }
+     private static async findAddressOrThrow(contactId: number, addressId: number): Promise<Address> {
+          const address: Address | null = await prismaClient.address.findFirst({
+               where: { id: addressId, contact_id: contactId }
           });
-
-          return addressesByContactId.map(record => convertToAddressResponseOutcome(record));
+          if (!address) {
+               throw new AddressNotFoundError(404, "Rejected to find an address", "Address not found");
+          }
+          return address;
      }
 
 }

@@ -1,0 +1,64 @@
+import { Address } from "@prisma/client";
+import { ZodType, z } from "zod";
+import { ResponseError } from "../error/response-error";
+
+// Domain DTO
+export type AddressCreateRequest = {
+     readonly country: string;
+     readonly city?: string;
+     readonly province?: string;
+     readonly street?: string;
+     readonly postal_code?: string;
+}
+
+export type AddressUpdateRequest = {
+     readonly country: string;
+     readonly city?: string;
+     readonly province?: string;
+     readonly street: string;
+     readonly postal_code?: string;
+}
+
+export type AddressResponse = {
+     readonly id: number;
+     readonly country: string;
+     readonly city?: string;
+     readonly province?: string;
+     readonly street?: string;
+     readonly postal_code?: string;
+}
+
+export function toAddressResponse(address: Address): AddressResponse {
+     return {
+          id: address.id,
+          country: address.country,
+          city: address.city || undefined,
+          province: address.province || undefined,
+          street: address.street || undefined,
+          postal_code: address.postal_code || undefined
+     };
+}
+
+// Domain Rules
+export class AddressRules {
+
+     public static readonly create: ZodType<AddressCreateRequest> = z.object({
+          country: z.string().min(5).max(100),
+          city: z.string().min(5).max(100).optional(),
+          province: z.string().min(5).max(100).optional(),
+          street: z.string().min(5).max(100).optional(),
+          postal_code: z.string().min(5).max(100).optional()
+     });
+
+     public static readonly update: ZodType<AddressUpdateRequest> = z.object({
+          country: z.string().min(5).max(100),
+          city: z.string().min(5).max(100).optional(),
+          province: z.string().min(5).max(100).optional(),
+          street: z.string().min(5).max(100),
+          postal_code: z.string().min(5).max(100).optional()
+     });
+
+}
+
+// Domain Error
+export class AddressNotFoundError extends ResponseError {}

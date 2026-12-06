@@ -46,20 +46,8 @@ export class TestUtil {
           });
      }
 
-     static async getContact() : Promise<Contact | null> {
-          return prismaClient.contact.findFirst({
-               where: { username: "testt" }
-          });
-     }
-
-     static async deleteContact() : Promise<void> {
-          await prismaClient.contact.deleteMany({
-               where: { first_name : "testt" }
-          });
-     }
-
-     static async createAddress(contactId : number) : Promise<void> {
-          await prismaClient.address.create({
+     static async createAddress(contactId : number) : Promise<Address> {
+          return prismaClient.address.create({
                data: { 
                     country: "Indonesia", city: "Semarang", province: "Jawa Barat", 
                     street: "Jl. Sindang sana 7777", postal_code: "52156", contact_id: contactId
@@ -70,12 +58,6 @@ export class TestUtil {
      static async getAddress(contactId : number) : Promise<Address | null> {
           return prismaClient.address.findFirst({
                where: { contact_id: contactId }
-          });
-     }
-
-     static async deleteAddress() : Promise<void> {
-          await prismaClient.address.deleteMany({
-               where: { city: "Semarang"}
           });
      }
 

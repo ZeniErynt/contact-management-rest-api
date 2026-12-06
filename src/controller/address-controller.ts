@@ -1,87 +1,79 @@
-import { RequestUserValidator } from './../types/request-middleware';
 import { NextFunction, Response } from "express";
-import { AddressOperationOutcome, AddressCreateRequest, AddressGetRequest, AddressUpdateRequest, AddressRemoveRequest } from "../model/address-management";
-import { ResponseError } from "../error/response-error";
 import { AddressService } from "../service/address-service";
+import { RequestUserValidator } from "../types/request-middleware";
+import { json } from "../util/http-response";
+import { validate } from "../util/validation";
+import {
+     AddressCreateRequest,
+     AddressResponse,
+     AddressUpdateRequest,
+     AddressRules
+} from "../model/address";
 
 export class AddressController {
-     
-     static async createAddress(request: RequestUserValidator, response: Response, next: NextFunction): Promise<void> {
-          try {
-               const requestPayload: AddressCreateRequest = {
-                    contact_id: Number(request.params.contactId),
-                    ...request.body
-               };
 
-               const submitCreateAddressConfirmation: AddressOperationOutcome | ResponseError = 
-                    await AddressService.submitCreateAddress(request.user!, requestPayload);
-
-               response.status(200).json({ success: true, message: "Address created successfully", data: submitCreateAddressConfirmation });
-          } catch (error) {
-               next(error); 
-          }
-     }
-     
-     static async getAddress(request: RequestUserValidator, response: Response, next: NextFunction): Promise<void> {
+     public static async createAddress(req: RequestUserValidator, res: Response, next: NextFunction): Promise<void> {
           try {
-               const requestPayload: AddressGetRequest = {
-                    id: Number(request.params.addressId),
-                    contact_id: Number(request.params.contactId)
-               };
-     
-               const submitGetAddressConfirmation: AddressOperationOutcome | ResponseError = 
-                    await AddressService.submitGetAddress(request.user!, requestPayload);
-               
-               response.status(200).json({ success: true, message: "Address retrieved successfully", data: submitGetAddressConfirmation });               
+               const request: AddressCreateRequest = validate(AddressRules.create, req.body);
+
+               const address: AddressResponse = await AddressService.createAddress(
+                    req.user!.username, Number(req.params.contactId), request
+               );
+
+               json(res, 200, "Address created successfully", address, {});
           } catch (error) {
-               next(error); 
+               next(error);
           }
      }
 
-     static async updateAddress(request: RequestUserValidator, response: Response, next: NextFunction): Promise<void> {
+     public static async getAddressById(req: RequestUserValidator, res: Response, next: NextFunction): Promise<void> {
           try {
-               const requestPayload: AddressUpdateRequest = {
-                    id: Number(request.params.addressId),
-                    contact_id: Number(request.params.contactId),
-                    ...request.body
-               };
+               const address: AddressResponse = await AddressService.getAddressById(
+                    req.user!.username, Number(req.params.contactId), Number(req.params.addressId)
+               );
 
-               const submitUpdateAddressConfirmation: AddressOperationOutcome | ResponseError = 
-                    await AddressService.submitUpdateAddress(request.user!, requestPayload);
-
-               response.status(200).json({ success: true, message: "Address updated successfully", data: submitUpdateAddressConfirmation });
+               json(res, 200, "Address retrieved successfully", address, {});
           } catch (error) {
-               next(error); 
+               next(error);
           }
      }
 
-     static async removeAddress(request: RequestUserValidator, response: Response, next: NextFunction): Promise<void> {
+     public static async updateAddress(req: RequestUserValidator, res: Response, next: NextFunction): Promise<void> {
           try {
-               const requestPayload: AddressRemoveRequest = {
-                    id: Number(request.params.addressId),
-                    contact_id: Number(request.params.contactId)
-               }
+               const request: AddressUpdateRequest = validate(AddressRules.update, req.body);
 
-               const submitRemoveAddressConfimation: AddressOperationOutcome | ResponseError = 
-                    await AddressService.submitRemoveAddress(request.user!, requestPayload);
+               const address: AddressResponse = await AddressService.updateAddress(
+                    req.user!.username, Number(req.params.contactId), Number(req.params.addressId), request
+               );
 
-               response.status(200).json({ success: true, message: "Address removed successfully", data: "OK" });
+               json(res, 200, "Address updated successfully", address, {});
           } catch (error) {
-               next(error); 
+               next(error);
           }
      }
 
-     static async getAddressesByContact(request: RequestUserValidator, response: Response, next: NextFunction): Promise<void> {
+     public static async deleteAddress(req: RequestUserValidator, res: Response, next: NextFunction): Promise<void> {
           try {
-               const contactId: number = Number(request.params.contactId);
-               
-               const submitAddressListConfirmation: AddressOperationOutcome[] | ResponseError = 
-                    await AddressService.submitlistAddressesByContact(request.user!, contactId);
+               await AddressService.deleteAddress(
+                    req.user!.username, Number(req.params.contactId), Number(req.params.addressId)
+               );
 
-               response.status(200).json({ success: true, message: "Addresses retrieved successfully", data: submitAddressListConfirmation });
+               json(res, 200, "Address removed successfully", "OK", {});
           } catch (error) {
-               next(error); 
+               next(error);
           }
      }
-     
+
+     public static async listAddresses(req: RequestUserValidator, res: Response, next: NextFunction): Promise<void> {
+          try {
+               const addresses: AddressResponse[] = await AddressService.listAddresses(
+                    req.user!.username, Number(req.params.contactId)
+               );
+
+               json(res, 200, "Addresses retrieved successfully", addresses, {});
+          } catch (error) {
+               next(error);
+          }
+     }
+
 }
