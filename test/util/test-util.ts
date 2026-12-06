@@ -1,10 +1,13 @@
 import { Address, Contact } from '@prisma/client';
+import supertest, { Response } from 'supertest';
+import { webApplication } from './../../src/app/web';
 import { prismaClient } from './../../src/app/database';
 import bcrypt from 'bcrypt';
 
 export class TestUtil {
 
      static async createUser(username : string = "testt") : Promise<void> {
+          await TestUtil.deleteUser(username);
           await prismaClient.user.create({
                data: { 
                     username: username, name: username, 
@@ -25,11 +28,20 @@ export class TestUtil {
           });
      };
 
-     static async createContact() : Promise<void> {
-          await prismaClient.contact.create({
+     static async login(username : string = "testt", password : string = "Testt") : Promise<string> {
+          const response : Response = await supertest(webApplication)
+               .post("/api/v1/users/login")
+               .send({ username, password });
+
+          expect(response.statusCode).toBe(200);
+          return response.headers["set-cookie"][0];
+     }
+
+     static async createContact(username : string = "testt") : Promise<Contact> {
+          return prismaClient.contact.create({
                data: { 
                     first_name: "testt", last_name: "testt", email: "test@gmail.com", 
-                    phone: "0879765476", username: "testt" 
+                    phone: "0879765476", username: username 
                }
           });
      }

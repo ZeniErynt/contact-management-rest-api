@@ -1,126 +1,95 @@
-import { Contact, User } from "@prisma/client";
-import { ContactOperationOutcome, ContactCreateRequest, ContactSearchRequest, ContactUpdateRequest, Paginated, convertToContactResponseOutcome } from "../model/contact-management";
-import { Validation } from "../validation/validation";
-import { ContactInputValidationRules } from "../validation/contact-validation";
+import { Contact, Prisma } from "@prisma/client";
 import { prismaClient } from "../app/database";
-import { ResponseError } from "../error/response-error";
+import {
+     ContactCreateRequest,
+     ContactResponse,
+     ContactSearchRequest,
+     ContactUpdateRequest,
+     Paginated,
+     toContactResponse,
+     ContactNotFoundError
+} from "../model/contact";
 
 export class ContactService {
-     
-     static async submitCreateContact(userPayload: User, contactCreateRequest: ContactCreateRequest): Promise<ContactOperationOutcome> {
-          Validation.validate(ContactInputValidationRules.CREATE_VALIDATION_RULES, contactCreateRequest);
-     
-          const createRecord: any = { 
-               ...contactCreateRequest, ...{ username: userPayload.username }
-          };
-     
-          const createContact: Contact = await prismaClient.contact.create({
-               data: createRecord
-          });
-          
-          return convertToContactResponseOutcome(createContact);
-     }
-     
-     static async submitGetContact(userPayload: User, contactId: number): Promise<ContactOperationOutcome> {
-          const checkContactMustExist: Contact | null = await prismaClient.contact.findFirst({
-               where: { username: userPayload.username, id: contactId }
-          });
 
-          if (!checkContactMustExist) {
-               throw new ResponseError(404, "Contact not found");
-          }
-     
-          return convertToContactResponseOutcome(checkContactMustExist);
-     }
-     
-     static async submitUpdateContact(userPayload: User, inputContactUpdateRequest: ContactUpdateRequest): Promise<ContactOperationOutcome> {
-          Validation.validate(ContactInputValidationRules.UPDATE_VALIDATION_RULES, inputContactUpdateRequest);
-     
-          const checkContactMustExist: Contact | null = await prismaClient.contact.findFirst({
-               where: { username: userPayload.username, id: inputContactUpdateRequest.id }
+     public static async createContact(username: string, req: ContactCreateRequest): Promise<ContactResponse> {
+          const contact: Contact = await prismaClient.contact.create({
+               data: { ...req, username: username }
           });
-     
-          if (!checkContactMustExist) {
-               throw new ResponseError(404, "Contact not found");
-          }
-     
-          const updateRecord: Contact | null = await prismaClient.contact.update({
-               where: { username: userPayload.username, id: inputContactUpdateRequest.id }, 
-               data: inputContactUpdateRequest
-          });
-     
-          return convertToContactResponseOutcome(updateRecord);
-     }
-     
-     static async submitRemoveContact(userPayload: User, contactId: number): Promise<ContactOperationOutcome> {
-          const checkContactMustExist: Contact | null = await prismaClient.contact.findFirst({
-               where: { username: userPayload.username, id: contactId }
-          });
-
-          if (!checkContactMustExist) {
-               throw new ResponseError(404, "Contact not found");
-          }
-     
-          const deleteRecord: Contact = await prismaClient.contact.delete({
-               where: { username: userPayload.username, id: contactId }
-          });
-
-          return convertToContactResponseOutcome(deleteRecord);
+          return toContactResponse(contact);
      }
 
-     static async submitSearchContact(userPayload: User, inputContactSearchRequest: ContactSearchRequest): Promise<Paginated<ContactOperationOutcome>> {
-          Validation.validate(ContactInputValidationRules.SEARCH_VALIDATION_RULES, inputContactSearchRequest);
+     public static async getContactById(username: string, contactId: number): Promise<ContactResponse> {
+          const contact: Contact = await ContactService.findContactOrThrow(username, contactId);
+          return toContactResponse(contact);
+     }
 
-          const filterConditions: any[] = [];
+     public static async updateContact(username: string, contactId: number, req: ContactUpdateRequest): Promise<ContactResponse> {
+          const existingContact: Contact = await ContactService.findContactOrThrow(username, contactId);
 
-          if (inputContactSearchRequest.name) {
-               const nameFilter: any = {
+          const contact: Contact = await prismaClient.contact.update({
+               where: { id: existingContact.id },
+               data: req
+          });
+          return toContactResponse(contact);
+     }
+
+     public static async deleteContact(username: string, contactId: number): Promise<ContactResponse> {
+          const existingContact: Contact = await ContactService.findContactOrThrow(username, contactId);
+
+          // Addresses have no cascade delete in the schema, so remove them first
+          const [, contact] = await prismaClient.$transaction([
+               prismaClient.address.deleteMany({ where: { contact_id: existingContact.id } }),
+               prismaClient.contact.delete({ where: { id: existingContact.id } })
+          ]);
+          return toContactResponse(contact);
+     }
+
+     public static async searchContacts(username: string, req: ContactSearchRequest): Promise<Paginated<ContactResponse>> {
+          const filters: Prisma.ContactWhereInput[] = [];
+
+          if (req.name) {
+               filters.push({
                     OR: [
-                         { first_name: { contains: inputContactSearchRequest.name } },
-                         { last_name: { contains: inputContactSearchRequest.name } }
+                         { first_name: { contains: req.name } },
+                         { last_name: { contains: req.name } }
                     ]
-               };
-               filterConditions.push(nameFilter);
+               });
+          }
+          if (req.email) {
+               filters.push({ email: { contains: req.email } });
+          }
+          if (req.phone) {
+               filters.push({ phone: { contains: req.phone } });
           }
 
-          if (inputContactSearchRequest.email) {
-               const emailFilter: any = { 
-                    email: { contains: inputContactSearchRequest.email } 
-               };
-               filterConditions.push(emailFilter);
-          }
+          const where: Prisma.ContactWhereInput = { username: username, AND: filters };
 
-          if (inputContactSearchRequest.phone) {
-               const phoneFilter: any = { 
-                    phone: { contains: inputContactSearchRequest.phone } 
-               };
-               filterConditions.push(phoneFilter);
-          }
-
-          const searchByFiltering: Contact[] = await prismaClient.contact.findMany({
-               where: { 
-                    username: userPayload.username, 
-                    AND: filterConditions
-               },
-               skip: (inputContactSearchRequest.page -1) * inputContactSearchRequest.size,
-               take: inputContactSearchRequest.size
+          const contacts: Contact[] = await prismaClient.contact.findMany({
+               where: where,
+               skip: (req.page - 1) * req.size,
+               take: req.size
           });
-     
-          const totalFilteredContacts: number = await prismaClient.contact.count({
-               where: { 
-                    username: userPayload.username, 
-                    AND: filterConditions
-               }
-          });
-     
-          return { 
-               data: searchByFiltering.map( data => convertToContactResponseOutcome(data)),
-               paging: { 
-                    size: inputContactSearchRequest.size,
-                    total_page: Math.ceil(totalFilteredContacts / inputContactSearchRequest.size),
-                    current_page: inputContactSearchRequest.size
+          const total: number = await prismaClient.contact.count({ where: where });
+
+          return {
+               data: contacts.map(toContactResponse),
+               paging: {
+                    size: req.size,
+                    total_page: Math.ceil(total / req.size),
+                    current_page: req.page
                }
           };
+     }
+
+     private static async findContactOrThrow(username: string, contactId: number): Promise<Contact> {
+          const contact: Contact | null = await prismaClient.contact.findFirst({
+               where: { id: contactId, username: username }
+          });
+          if (!contact) {
+               throw new ContactNotFoundError(404, "Rejected to find a contact", "Contact not found");
+          }
+          return contact;
      }
 
 }

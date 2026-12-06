@@ -4,15 +4,6 @@ import { webApplication } from "../../src/app/web";
 import { prismaClient } from "../../src/app/database";
 import { TestUtil } from "../util/test-util";
 
-async function login(username: string = "testt", password: string = "Testt"): Promise<string> {
-     const response: Response = await supertest(webApplication)
-          .post("/api/v1/users/login")
-          .send({ username, password });
-
-     expect(response.statusCode).toBe(200);
-     return response.headers["set-cookie"][0];
-}
-
 describe("POST /api/v1/users/register", (): void => {
 
      afterEach(async (): Promise<void> => {
@@ -125,7 +116,7 @@ describe("GET /api/v1/users/me", (): void => {
      it("should get the current user", async (): Promise<void> => {
           const response: Response = await supertest(webApplication)
                .get("/api/v1/users/me")
-               .set("Cookie", await login());
+               .set("Cookie", await TestUtil.login());
 
           expect(response.statusCode).toBe(200);
           expect(response.body.data).toEqual({ username: "testt", name: "testt" });
@@ -163,7 +154,7 @@ describe("PATCH /api/v1/users/update", (): void => {
      it("should update the name", async (): Promise<void> => {
           const response: Response = await supertest(webApplication)
                .patch("/api/v1/users/update")
-               .set("Cookie", await login())
+               .set("Cookie", await TestUtil.login())
                .send({ name: "testlagi" });
 
           expect(response.statusCode).toBe(200);
@@ -173,7 +164,7 @@ describe("PATCH /api/v1/users/update", (): void => {
      it("should hash the new password so the user can login with it", async (): Promise<void> => {
           const response: Response = await supertest(webApplication)
                .patch("/api/v1/users/update")
-               .set("Cookie", await login())
+               .set("Cookie", await TestUtil.login())
                .send({ password: "TestLagi" });
 
           expect(response.statusCode).toBe(200);
@@ -181,7 +172,7 @@ describe("PATCH /api/v1/users/update", (): void => {
           const user = await prismaClient.user.findUnique({ where: { username: "testt" } });
           expect(await bcrypt.compare("TestLagi", user!.password)).toBe(true);
 
-          await login("testt", "TestLagi");
+          await TestUtil.login("testt", "TestLagi");
           const oldLogin: Response = await supertest(webApplication)
                .post("/api/v1/users/login")
                .send({ username: "testt", password: "Testt" });
@@ -196,7 +187,7 @@ describe("PATCH /api/v1/users/update", (): void => {
 
           const response: Response = await supertest(webApplication)
                .patch("/api/v1/users/update")
-               .set("Cookie", await login())
+               .set("Cookie", await TestUtil.login())
                .send({ contacts: { connect: { id: contact.id } } });
 
           expect(response.statusCode).toBe(200);
@@ -208,7 +199,7 @@ describe("PATCH /api/v1/users/update", (): void => {
      it("should reject if data is invalid", async (): Promise<void> => {
           const response: Response = await supertest(webApplication)
                .patch("/api/v1/users/update")
-               .set("Cookie", await login())
+               .set("Cookie", await TestUtil.login())
                .send({ name: "", password: "" });
 
           expect(response.statusCode).toBe(400);
@@ -240,7 +231,7 @@ describe("DELETE /api/v1/users/logout", (): void => {
      it("should logout and clear the auth cookie", async (): Promise<void> => {
           const response: Response = await supertest(webApplication)
                .delete("/api/v1/users/logout")
-               .set("Cookie", await login());
+               .set("Cookie", await TestUtil.login());
 
           expect(response.statusCode).toBe(200);
           expect(response.headers["set-cookie"][0]).toMatch(/^login=;/);
