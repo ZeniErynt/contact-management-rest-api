@@ -4,18 +4,24 @@ import bcrypt from 'bcrypt';
 
 export class TestUtil {
 
-     static async createUser() : Promise<void> {
+     static async createUser(username : string = "testt") : Promise<void> {
           await prismaClient.user.create({
                data: { 
-                    username: "testt", name: "testt", 
+                    username: username, name: username, 
                     password: await bcrypt.hash("Testt", 10) 
                }
           });
      };
      
-     static async deleteUser() : Promise<void> {
+     static async deleteUser(username : string = "testt") : Promise<void> {
+          await prismaClient.address.deleteMany({
+               where: { contact: { username: username } }
+          });
+          await prismaClient.contact.deleteMany({
+               where: { username: username }
+          });
           await prismaClient.user.deleteMany({
-               where: { username: "testt" }
+               where: { username: username }
           });
      };
 

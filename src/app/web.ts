@@ -1,5 +1,5 @@
 import express, { Application } from 'express';
-import { publicRouter } from '../router/public-api';
+import { userRouter } from '../router/user-router';
 import { errorMiddleware } from '../middleware/error-middleware';
 import cookieParser from 'cookie-parser';
 import dotenv from 'dotenv';
@@ -10,6 +10,6 @@ export const webApplication: Application = express();
 
 webApplication.use(express.json());
 webApplication.use(cookieParser());
-webApplication.use(publicRouter);
+webApplication.use("/api/v1/users", userRouter);
 webApplication.use(privateRouter);
 webApplication.use(errorMiddleware);

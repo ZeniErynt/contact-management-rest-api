@@ -1,17 +1,11 @@
 import { Router } from "express";
 import { authMiddleware } from "../middleware/auth-middleware";
-import { UserController } from "../controller/user-controller";
 import { ContactController } from "../controller/contact-controller";
 import { AddressController } from "../controller/address-controller";
 
 export const privateRouter : Router = Router();
 
 privateRouter.use(authMiddleware);
-
-// Users API
-privateRouter.get("/api/v1/users/me", UserController.getUser);
-privateRouter.patch("/api/v1/users/update", UserController.updateUser);
-privateRouter.delete("/api/v1/users/logout", UserController.logoutUser);
 
 // Contacts API
 privateRouter.post("/api/v1/contacts", ContactController.createContact);

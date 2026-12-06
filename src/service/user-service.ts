@@ -1,73 +1,63 @@
 import { User } from "@prisma/client";
 import { prismaClient } from "../app/database";
-import { ResponseError } from "../error/response-error";
-import { UserLoginRequest, UserRegistrationRequest, UserUpdateRequest, UserOperationOutcome, convertToUserResponseOutcome } from "../model/user-management";
-import { UserInputValidationRules } from "../validation/user-validation";
-import { Validation } from "../validation/validation";
 import bcrypt from "bcrypt";
+import {
+     UserLoginRequest,
+     UserRegisterRequest,
+     UserResponse,
+     UserUpdateRequest,
+     toUserResponse,
+     UserAlreadyExistsError,
+     UserInvalidCredentialsError
+} from "../model/user";
 
 export class UserService {
 
-     static async submitUserRegistration(userRegistrationRequest: UserRegistrationRequest): Promise<UserOperationOutcome> {
-          Validation.validate(UserInputValidationRules.REGISTRATION_VALIDATION_RULES, userRegistrationRequest);
-     
-          const totalUserWithSameUsername: number = await prismaClient.user.count({
-               where: { username: userRegistrationRequest.username }
+     public static async register(req: UserRegisterRequest): Promise<UserResponse> {
+          const existingUserCount: number = await prismaClient.user.count({
+               where: { username: req.username }
           });
+          if (existingUserCount != 0) {
+               throw new UserAlreadyExistsError(401, "Rejected to register a user", "User already exists");
+          }
 
-          if (totalUserWithSameUsername != 0) {
-               throw new ResponseError(401, "User already exists");
-          }
-     
-          userRegistrationRequest.password = await bcrypt.hash(userRegistrationRequest.password, 10);
-     
-          const createUserRecord: User = await prismaClient.user.create({
-               data: userRegistrationRequest
+          const user: User = await prismaClient.user.create({
+               data: { ...req, password: await bcrypt.hash(req.password, 10) }
           });
-     
-          return convertToUserResponseOutcome(createUserRecord);
+          return toUserResponse(user);
      }
-     
-     static async submitUserLogin(userLoginRequest: UserLoginRequest): Promise<UserOperationOutcome> {
-          Validation.validate(UserInputValidationRules.LOGIN_VALIDATION_RULES, userLoginRequest);
-     
-          const checkUserInDatabase: User | null = await prismaClient.user.findUnique({
-               where: { username: userLoginRequest.username }
+
+     public static async login(req: UserLoginRequest): Promise<UserResponse> {
+          const user: User | null = await prismaClient.user.findUnique({
+               where: { username: req.username }
           });
-     
-          if (!checkUserInDatabase) {
-               throw new ResponseError(401, "Username or password is wrong");
+          if (!user) {
+               throw new UserInvalidCredentialsError(401, "Rejected to login a user", "Username or password is wrong");
           }
-     
-          const checkPasswordIsValid: boolean = await bcrypt.compare(userLoginRequest.password, checkUserInDatabase.password);
-     
-          if (!checkPasswordIsValid) {
-               throw new ResponseError(401, "Username or password is wrong");
+
+          const isPasswordValid: boolean = await bcrypt.compare(
+               req.password, user.password,
+          );
+          if (!isPasswordValid) {
+               throw new UserInvalidCredentialsError(401, "Rejected to login a user", "Username or password is wrong");
           }
-     
-          return convertToUserResponseOutcome(checkUserInDatabase);
+
+          return toUserResponse(user);
      }
-     
-     static async submitGetUser(userGetRequest: User): Promise<UserOperationOutcome> {
-          return convertToUserResponseOutcome(userGetRequest);
+
+     public static async getProfile(user: User): Promise<UserResponse> {
+          return toUserResponse(user);
      }
-     
-     static async submitUpdateUser(userPayload: User, userUpdateRequest: UserUpdateRequest): Promise<UserOperationOutcome> {
-          Validation.validate(UserInputValidationRules.UPDATE_VALIDATION_RULES, userUpdateRequest);
-     
-          if (userUpdateRequest.name) {
-               userPayload.name = userUpdateRequest.name;
-          };
-     
-          if (userUpdateRequest.password) {
-               userPayload.password = await bcrypt.hash(userUpdateRequest.password, 10);
-          }
-     
-          const updatedRecord: User = await prismaClient.user.update({
-               where: { username: userPayload.username }, data: userUpdateRequest
+
+     public static async updateProfile(username: string, req: UserUpdateRequest): Promise<UserResponse> {
+          const user: User = await prismaClient.user.update({
+               where: { username: username },
+               data: {
+                    ...req,
+                    password: req.password ? await bcrypt.hash(req.password, 10) : undefined
+               }
           });
-     
-          return convertToUserResponseOutcome(updatedRecord);
+          return toUserResponse(user);
      }
 
 }
