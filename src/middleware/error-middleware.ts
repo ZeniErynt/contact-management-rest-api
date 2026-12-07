@@ -1,7 +1,19 @@
 import { NextFunction, Request, Response } from "express";
 import { ZodError } from "zod";
-import { ResponseError } from "../model/response-error";
-import { json } from "../util/http-response";
+import { ErrUser, ErrUserNotFound } from "../model/user";
+import { ErrContact, ErrContactNotFound } from "../model/contact";
+import { ErrAddress, ErrAddressNotFound } from "../model/address";
+import { json } from "../controller/response";
+
+// Maps each domain error to its HTTP status, so services stay unaware of HTTP
+function statusOf(err: ErrUser | ErrContact | ErrAddress): number {
+     if (err instanceof ErrUserNotFound || err instanceof ErrContactNotFound || err instanceof ErrAddressNotFound) {
+          return 404;
+     }
+
+     // ErrUserAlreadyExists, ErrUserInvalidCredentials
+     return 401;
+}
 
 export function errorMiddleware(err: Error, req: Request, res: Response, next: NextFunction): void {
      if (err instanceof ZodError) {
@@ -13,8 +25,8 @@ export function errorMiddleware(err: Error, req: Request, res: Response, next: N
           return;
      }
 
-     if (err instanceof ResponseError) {
-          json(res, err.status, err.message, {}, err.errors);
+     if (err instanceof ErrUser || err instanceof ErrContact || err instanceof ErrAddress) {
+          json(res, statusOf(err), err.message, {}, err.errors);
           return;
      }
 

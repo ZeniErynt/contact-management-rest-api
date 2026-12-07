@@ -7,24 +7,24 @@ export type JsonResponse<T> = {
      errors: T | {} | string;
 }
 
-export function json <T> (response: Response, status: number, message: string, data: T | {}, errors: T | string | {}): void {
-     let sendJsonResponse: JsonResponse<T>
+export function json <T> (res: Response, status: number, message: string, data: T | {}, err: T | string | {}): void {
+     let jsonResponse: JsonResponse<T>
 
      if (status >= 200 && status <= 299) {
-          sendJsonResponse = {
+          jsonResponse = {
                success: true,
                message: message,
                data: data,
-               errors: errors
+               errors: err
           }
      } else {
-          sendJsonResponse = {
+          jsonResponse = {
                success: false,
                message: message,
-               errors: errors,
+               errors: err,
                data: data
           }
      }
 
-     response.status(status).json(sendJsonResponse);
+     res.status(status).json(jsonResponse);
 }

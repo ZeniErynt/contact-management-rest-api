@@ -1,6 +1,5 @@
 import { User } from "@prisma/client";
 import { ZodType, z } from "zod";
-import { ResponseError } from "./response-error";
 
 // Domain DTO
 export type UserRegisterRequest = {
@@ -53,6 +52,16 @@ export class UserRules {
 }
 
 // Domain Error
-export class UserAlreadyExistsError extends ResponseError {}
+export class ErrUser extends Error {
 
-export class UserInvalidCredentialsError extends ResponseError {}
+     public constructor(public message: string, public errors: string) {
+          super(message);
+     }
+
+}
+
+export class ErrUserAlreadyExists extends ErrUser {}
+
+export class ErrUserInvalidCredentials extends ErrUser {}
+
+export class ErrUserNotFound extends ErrUser {}

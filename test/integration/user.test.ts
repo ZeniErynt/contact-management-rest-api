@@ -1,8 +1,7 @@
 import supertest, { Response } from "supertest";
 import bcrypt from "bcrypt";
-import { app } from "../../src/server";
-import { prismaClient } from "../../src/model/database";
-import { TestUtil } from "../util/test-util";
+import { app, prismaClient } from "../../src/server";
+import { TestUtil } from "./test-util";
 
 describe("POST /api/v1/users/register", (): void => {
 
@@ -129,6 +128,18 @@ describe("GET /api/v1/users/me", (): void => {
 
           expect(response.statusCode).toBe(400);
           expect(response.body.errors).toBe("Missing or invalid token");
+     });
+
+     it("should return 404 if the user in the token no longer exists", async (): Promise<void> => {
+          const cookie: string = await TestUtil.login();
+          await TestUtil.deleteUser();
+
+          const response: Response = await supertest(app)
+               .get("/api/v1/users/me")
+               .set("Cookie", cookie);
+
+          expect(response.statusCode).toBe(404);
+          expect(response.body.errors).toBe("User not found");
      });
 
      it("should reject if cookie is missing", async (): Promise<void> => {

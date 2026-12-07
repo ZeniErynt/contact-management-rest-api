@@ -1,6 +1,5 @@
 import { Address } from "@prisma/client";
 import { ZodType, z } from "zod";
-import { ResponseError } from "./response-error";
 
 // Domain DTO
 export type AddressCreateRequest = {
@@ -61,4 +60,12 @@ export class AddressRules {
 }
 
 // Domain Error
-export class AddressNotFoundError extends ResponseError {}
+export class ErrAddress extends Error {
+
+     public constructor(public message: string, public errors: string) {
+          super(message);
+     }
+
+}
+
+export class ErrAddressNotFound extends ErrAddress {}

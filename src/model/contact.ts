@@ -1,6 +1,5 @@
 import { Contact } from "@prisma/client";
 import { ZodType, ZodTypeDef, z } from "zod";
-import { ResponseError } from "./response-error";
 
 // Domain DTO
 export type ContactCreateRequest = {
@@ -82,4 +81,12 @@ export class ContactRules {
 }
 
 // Domain Error
-export class ContactNotFoundError extends ResponseError {}
+export class ErrContact extends Error {
+
+     public constructor(public message: string, public errors: string) {
+          super(message);
+     }
+
+}
+
+export class ErrContactNotFound extends ErrContact {}

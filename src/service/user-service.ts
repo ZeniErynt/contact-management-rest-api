@@ -1,63 +1,69 @@
 import { User } from "@prisma/client";
-import { prismaClient } from "../model/database";
 import bcrypt from "bcrypt";
+import { UserRepository } from "../repository/user-repository";
 import {
      UserLoginRequest,
      UserRegisterRequest,
      UserResponse,
      UserUpdateRequest,
      toUserResponse,
-     UserAlreadyExistsError,
-     UserInvalidCredentialsError
+     ErrUserAlreadyExists,
+     ErrUserInvalidCredentials,
+     ErrUserNotFound
 } from "../model/user";
 
 export class UserService {
 
-     public static async register(req: UserRegisterRequest): Promise<UserResponse> {
-          const existingUserCount: number = await prismaClient.user.count({
-               where: { username: req.username }
-          });
+     public constructor(private readonly userRepository: UserRepository) {}
+
+     public async register(req: UserRegisterRequest): Promise<UserResponse> {
+          const existingUserCount: number = await this.userRepository.countByUsername(req.username);
           if (existingUserCount != 0) {
-               throw new UserAlreadyExistsError(401, "Rejected to register a user", "User already exists");
+               throw new ErrUserAlreadyExists("Rejected to register a user", "User already exists");
           }
 
-          const user: User = await prismaClient.user.create({
-               data: { ...req, password: await bcrypt.hash(req.password, 10) }
+          const user: User = await this.userRepository.create({
+               ...req, password: await bcrypt.hash(req.password, 10)
           });
           return toUserResponse(user);
      }
 
-     public static async login(req: UserLoginRequest): Promise<UserResponse> {
-          const user: User | null = await prismaClient.user.findUnique({
-               where: { username: req.username }
-          });
+     public async login(req: UserLoginRequest): Promise<UserResponse> {
+          const user: User | null = await this.userRepository.findByUsername(req.username);
           if (!user) {
-               throw new UserInvalidCredentialsError(401, "Rejected to login a user", "Username or password is wrong");
+               throw new ErrUserInvalidCredentials("Rejected to login a user", "Username or password is wrong");
           }
 
           const isPasswordValid: boolean = await bcrypt.compare(
                req.password, user.password,
           );
           if (!isPasswordValid) {
-               throw new UserInvalidCredentialsError(401, "Rejected to login a user", "Username or password is wrong");
+               throw new ErrUserInvalidCredentials("Rejected to login a user", "Username or password is wrong");
           }
 
           return toUserResponse(user);
      }
 
-     public static async getProfile(user: User): Promise<UserResponse> {
+     public async getProfile(username: string): Promise<UserResponse> {
+          const user: User | null = await this.userRepository.findByUsername(username);
+          if (!user) {
+               throw new ErrUserNotFound("Rejected to get a user", "User not found");
+          }
+
           return toUserResponse(user);
      }
 
-     public static async updateProfile(username: string, req: UserUpdateRequest): Promise<UserResponse> {
-          const user: User = await prismaClient.user.update({
-               where: { username: username },
-               data: {
-                    ...req,
-                    password: req.password ? await bcrypt.hash(req.password, 10) : undefined
-               }
+     public async updateProfile(username: string, req: UserUpdateRequest): Promise<UserResponse> {
+          const user: User | null = await this.userRepository.findByUsername(username);
+          if (!user) {
+               throw new ErrUserNotFound("Rejected to update a user", "User not found");
+          }
+
+          const updatedUser: User = await this.userRepository.update(username, {
+               ...req,
+               password: req.password ? await bcrypt.hash(req.password, 10) : undefined
           });
-          return toUserResponse(user);
+          return toUserResponse(updatedUser);
      }
 
 }

@@ -85,9 +85,14 @@ npm run start
 ### Running Tests
 
 ```bash
-# Unit tests mock the database. Integration tests need the migrated MySQL database from DATABASE_URL,
+# Unit tests mock the repositories and Prisma, so they run without a database
+npm run test:unit
+
+# Integration tests need the migrated MySQL database from DATABASE_URL,
 # for example the one from docker compose
 docker compose up -d db migrate
+npm run test:integration
 
+# Or run everything
 npm test
 ```

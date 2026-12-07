@@ -1,7 +1,6 @@
 import { Address, Contact } from '@prisma/client';
 import supertest, { Response } from 'supertest';
-import { app } from './../../src/server';
-import { prismaClient } from './../../src/model/database';
+import { app, prismaClient } from '../../src/server';
 import bcrypt from 'bcrypt';
 
 export class TestUtil {

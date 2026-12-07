@@ -1,8 +1,7 @@
 import supertest, { Response } from "supertest";
 import { Address, Contact } from "@prisma/client";
-import { app } from "../../src/server";
-import { prismaClient } from "../../src/model/database";
-import { TestUtil } from "../util/test-util";
+import { app, prismaClient } from "../../src/server";
+import { TestUtil } from "./test-util";
 
 let contact: Contact;
 

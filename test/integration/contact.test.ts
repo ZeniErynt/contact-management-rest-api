@@ -1,8 +1,7 @@
 import supertest, { Response } from "supertest";
 import { Contact } from "@prisma/client";
-import { app } from "../../src/server";
-import { prismaClient } from "../../src/model/database";
-import { TestUtil } from "../util/test-util";
+import { app, prismaClient } from "../../src/server";
+import { TestUtil } from "./test-util";
 
 beforeEach(async (): Promise<void> => {
      await TestUtil.createUser();
@@ -260,11 +259,11 @@ describe("GET /api/v1/contacts/search", (): void => {
           const response: Response = await supertest(app)
                .get("/api/v1/contacts/search")
                .set("Cookie", await TestUtil.login())
-               .query({ page: 2, size: 2 });
+               .query({ page: 2, size: 1 });
 
           expect(response.statusCode).toBe(200);
           expect(response.body.data.data).toHaveLength(1);
-          expect(response.body.data.paging).toEqual({ size: 2, total_page: 2, current_page: 2 });
+          expect(response.body.data.paging).toEqual({ size: 1, total_page: 3, current_page: 2 });
      });
 
      it("should return an empty list if nothing matches", async (): Promise<void> => {

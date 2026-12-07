@@ -4,7 +4,9 @@
   "description": "Contact Management System API",
   "main": "index.js",
   "scripts": {
-    "test": "jest --runInBand -i",
+    "test": "jest --runInBand",
+    "test:unit": "jest test/unit",
+    "test:integration": "jest --runInBand test/integration",
     "build": "tsc",
     "start": "node dist/server.js"
   },
