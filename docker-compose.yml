@@ -14,11 +14,11 @@ services:
       timeout: 5s
       retries: 20
 
-  # Run Prisma migrations once, using the build stage since the prisma CLI is a devDependency
+  # Run Prisma migrations once, using the deps stage since the prisma CLI is a devDependency
   migrate:
     build:
       context: .
-      target: build
+      target: deps
     command: ["npx", "prisma", "migrate", "deploy"]
     environment:
       DATABASE_URL: mysql://root:root@db:3306/contact_management
@@ -37,6 +37,29 @@ services:
     depends_on:
       migrate:
         condition: service_completed_successfully
+
+  # Test services only run on demand: docker compose run --rm unit-test / integration-test
+  unit-test:
+    build:
+      context: .
+      target: test
+    profiles: ["test"]
+    command: ["npm", "run", "test:unit"]
+
+  # Uses its own contact_management_test database, so test data never touches the app's data
+  integration-test:
+    build:
+      context: .
+      target: test
+    profiles: ["test"]
+    environment:
+      DATABASE_URL: mysql://root:root@db:3306/contact_management_test
+      TOKEN_SECRET_KEY: integration-test-secret
+      EXPIRES_IN: 1h
+    command: ["sh", "-c", "npx prisma migrate deploy && npm run test:integration"]
+    depends_on:
+      db:
+        condition: service_healthy
 
 volumes:
   db-data:

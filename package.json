@@ -7,6 +7,7 @@
     "test": "jest --runInBand",
     "test:unit": "jest test/unit",
     "test:integration": "jest --runInBand test/integration",
+    "test:coverage": "jest --runInBand --coverage --collectCoverageFrom='src/**/*.ts'",
     "build": "tsc",
     "start": "node dist/server.js"
   },

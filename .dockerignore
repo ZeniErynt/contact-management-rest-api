@@ -3,5 +3,4 @@ dist
 .env
 .git
 .vscode
-test
 doc

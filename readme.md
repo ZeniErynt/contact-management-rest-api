@@ -82,17 +82,106 @@ npm run build
 npm run start
 ```
 
-### Running Tests
+## How to Test
+
+### Unit Tests
+
+#### With Docker
 
 ```bash
-# Unit tests mock the repositories and Prisma, so they run without a database
+# Requires Docker with Docker Compose v2.
+
+# Clone the repository
+git clone https://github.com/ZeniErynt/contact-management-rest-api.git
+cd contact-management-rest-api
+
+# Build the test image and run the unit tests, no database or .env needed
+docker compose run --rm unit-test
+```
+
+#### Without Docker
+
+```bash
+# Requires Node.js 26, no database needed.
+
+# Clone the repository
+git clone https://github.com/ZeniErynt/contact-management-rest-api.git
+cd contact-management-rest-api
+
+# Install the dependencies
+npm install
+
+# Generate the Prisma client
+npx prisma generate
+
+# Run the unit tests
 npm run test:unit
+```
 
-# Integration tests need the migrated MySQL database from DATABASE_URL,
-# for example the one from docker compose
-docker compose up -d db migrate
+### Integration Tests
+
+#### With Docker
+
+```bash
+# Requires Docker with Docker Compose v2.
+
+# Clone the repository
+git clone https://github.com/ZeniErynt/contact-management-rest-api.git
+cd contact-management-rest-api
+
+# Start MySQL, migrate a separate contact_management_test database and run the integration tests
+# DATABASE_URL and TOKEN_SECRET_KEY are set by docker-compose.yml, no .env needed
+docker compose run --rm integration-test
+
+# Stop MySQL (add -v to also delete the database volume)
+docker compose down
+```
+
+#### Without Docker
+
+```bash
+# Requires Node.js 26 and a running MySQL 8 instance.
+
+# Clone the repository
+git clone https://github.com/ZeniErynt/contact-management-rest-api.git
+cd contact-management-rest-api
+
+# Create the environment file from the template
+cp .env.example .env
+
+# Generate a secret key, then paste it as TOKEN_SECRET_KEY in .env
+openssl rand -hex 32
+
+# Point DATABASE_URL in .env to a MySQL database used only for testing, for example:
+# DATABASE_URL="mysql://<user>:<password>@localhost:3306/contact_management_test"
+# The tests create and delete their own users, contacts and addresses,
+# so do not use a database that holds data you care about
+
+# Install the dependencies
+npm install
+
+# Apply the database migrations and generate the Prisma client
+npx prisma migrate deploy
+npx prisma generate
+
+# Run the integration tests
 npm run test:integration
+```
 
-# Or run everything
+### All Tests and Coverage
+
+```bash
+# With Docker: run both groups one after another
+docker compose run --rm unit-test
+docker compose run --rm integration-test
+
+# Without Docker (after the integration test setup above):
+# run unit and integration tests together
 npm test
+
+# Run all tests with a coverage report, also written to the coverage folder
+npm run test:coverage
+
+# Run a single test file
+npx jest test/unit/service/user-service.test.ts
 ```
