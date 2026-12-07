@@ -19,9 +19,14 @@ describe("AddressRules", (): void => {
           expect(request).toEqual({ country: "Indonesia", street: "Jl. Sindang" });
      });
 
-     it("should require street on update but not on create", (): void => {
+     it("should not require street on create or update", (): void => {
           expect(AddressRules.create.safeParse({ country: "Indonesia" }).success).toBe(true);
-          expect(AddressRules.update.safeParse({ country: "Indonesia" }).success).toBe(false);
+          expect(AddressRules.update.safeParse({ country: "Indonesia" }).success).toBe(true);
+     });
+
+     it("should accept short city names and reject a postal code longer than the column", (): void => {
+          expect(AddressRules.create.safeParse({ country: "Peru", city: "Pati", postal_code: "123" }).success).toBe(true);
+          expect(AddressRules.create.safeParse({ country: "Indonesia", postal_code: "12345678901" }).success).toBe(false);
      });
 
      it("should reject a missing country", (): void => {

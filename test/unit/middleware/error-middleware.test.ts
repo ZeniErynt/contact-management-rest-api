@@ -1,7 +1,7 @@
 import { NextFunction, Request, Response } from "express";
 import { z } from "zod";
 import { errorMiddleware } from "../../../src/middleware/error-middleware";
-import { ErrUserAlreadyExists, ErrUserInvalidCredentials, ErrUserNotFound } from "../../../src/model/user";
+import { ErrUserAlreadyExists, ErrUserInvalidCredentials, ErrUserNotFound, ErrUserWrongPassword } from "../../../src/model/user";
 import { ErrContactNotFound } from "../../../src/model/contact";
 import { ErrAddressNotFound } from "../../../src/model/address";
 
@@ -42,16 +42,17 @@ describe("errorMiddleware", (): void => {
           }
      });
 
-     it("should respond 401 for an existing username or wrong credentials", (): void => {
-          for (const err of [
-               new ErrUserAlreadyExists("Rejected to register a user", "User already exists"),
-               new ErrUserInvalidCredentials("Rejected to login a user", "Username or password is wrong")
-          ]) {
+     it("should map the other user errors to their own status", (): void => {
+          for (const [err, status] of [
+               [new ErrUserAlreadyExists("Rejected to register a user", "User already exists"), 409],
+               [new ErrUserWrongPassword("Rejected to update a user", "Old password is wrong"), 400],
+               [new ErrUserInvalidCredentials("Rejected to login a user", "Username or password is wrong"), 401]
+          ] as const) {
                const res: Response = mockResponse();
 
                errorMiddleware(err, req, res, next);
 
-               expect(res.status).toHaveBeenCalledWith(401);
+               expect(res.status).toHaveBeenCalledWith(status);
                expect(jest.mocked(res.json).mock.calls[0][0].message).toBe(err.message);
           }
      });

@@ -37,7 +37,7 @@ userRouter.patch("/update", authMiddleware, userController.updateProfile.bind(us
 userRouter.delete("/logout", authMiddleware, userController.logout.bind(userController));
 
 const contactRepository: ContactRepository = new ContactRepository(prismaClient);
-const contactService: ContactService = new ContactService(contactRepository);
+const contactService: ContactService = new ContactService(contactRepository, userRepository);
 const contactController: ContactController = new ContactController(contactService);
 
 const contactRouter: Router = Router();
@@ -65,7 +65,6 @@ addressRouter.delete("/:addressId(\\d+)", addressController.deleteAddress.bind(a
 
 app.use(errorMiddleware);
 
-// Only listen when run directly (node dist/server.js), not when imported by tests
 if (require.main === module) {
      app.listen(3000, (): void => {
           console.info("Server running on port 3000");

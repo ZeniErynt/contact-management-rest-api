@@ -67,6 +67,7 @@ export class UserController {
      }
 
      public async logout(req: AuthRequest, res: Response): Promise<void> {
+          TokenUtil.revoke(req.cookies["login"]);
           res.clearCookie("login");
 
           json(res, 200, "User logged out successfully", "OK", {});

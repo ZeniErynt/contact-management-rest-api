@@ -1,5 +1,7 @@
 import { Contact } from "@prisma/client";
 import { ContactRepository } from "../../../src/repository/contact-repository";
+import { UserRepository } from "../../../src/repository/user-repository";
+import { ErrUserNotFound } from "../../../src/model/user";
 import { ContactService } from "../../../src/service/contact-service";
 import { ErrContactNotFound } from "../../../src/model/contact";
 
@@ -14,6 +16,12 @@ function mockContactRepository(): jest.Mocked<ContactRepository> {
      } as unknown as jest.Mocked<ContactRepository>;
 }
 
+function mockUserRepository(): jest.Mocked<UserRepository> {
+     return {
+          countByUsername: jest.fn()
+     } as unknown as jest.Mocked<UserRepository>;
+}
+
 const contact: Contact = {
      id: 1, first_name: "testt", last_name: null, email: "test@gmail.com", phone: null, username: "testt"
 };
@@ -21,22 +29,33 @@ const contact: Contact = {
 describe("ContactService", (): void => {
 
      let contactRepository: jest.Mocked<ContactRepository>;
+     let userRepository: jest.Mocked<UserRepository>;
      let contactService: ContactService;
 
      beforeEach((): void => {
           contactRepository = mockContactRepository();
-          contactService = new ContactService(contactRepository);
+          userRepository = mockUserRepository();
+          contactService = new ContactService(contactRepository, userRepository);
      });
 
      describe("createContact", (): void => {
 
           it("should create the contact for the given user", async (): Promise<void> => {
+               userRepository.countByUsername.mockResolvedValue(1);
                contactRepository.create.mockResolvedValue(contact);
 
                const response = await contactService.createContact("testt", { first_name: "testt" });
 
                expect(contactRepository.create).toHaveBeenCalledWith("testt", { first_name: "testt" });
                expect(response).toEqual({ id: 1, first_name: "testt", email: "test@gmail.com" });
+          });
+
+          it("should reject when the user in the token no longer exists", async (): Promise<void> => {
+               userRepository.countByUsername.mockResolvedValue(0);
+
+               await expect(contactService.createContact("testt", { first_name: "testt" }))
+                    .rejects.toBeInstanceOf(ErrUserNotFound);
+               expect(contactRepository.create).not.toHaveBeenCalled();
           });
 
      });

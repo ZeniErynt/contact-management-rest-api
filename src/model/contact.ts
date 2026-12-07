@@ -57,16 +57,16 @@ export function toContactResponse(contact: Contact): ContactResponse {
 export class ContactRules {
 
      public static readonly create: ZodType<ContactCreateRequest> = z.object({
-          first_name: z.string().min(5).max(100),
-          last_name: z.string().min(5).max(100).optional(),
-          email: z.string().email().endsWith(".com").optional(),
+          first_name: z.string().min(1).max(100),
+          last_name: z.string().min(1).max(100).optional(),
+          email: z.string().email().max(100).optional(),
           phone: z.string().max(20).optional()
      });
 
      public static readonly update: ZodType<ContactUpdateRequest> = z.object({
-          first_name: z.string().min(5).max(100),
-          last_name: z.string().min(5).max(100).optional(),
-          email: z.string().email().endsWith(".com").optional(),
+          first_name: z.string().min(1).max(100),
+          last_name: z.string().min(1).max(100).optional(),
+          email: z.string().email().max(100).optional(),
           phone: z.string().max(20).optional()
      });
 
@@ -75,7 +75,7 @@ export class ContactRules {
           phone: z.string().min(1).optional(),
           email: z.string().min(1).optional(),
           page: z.coerce.number().int().min(1).default(1),
-          size: z.coerce.number().int().min(1).max(100).default(1)
+          size: z.coerce.number().int().min(1).max(100).default(10)
      });
 
 }

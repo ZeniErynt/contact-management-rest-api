@@ -57,7 +57,7 @@ describe("POST /api/v1/contacts/:contactId/addresses", (): void => {
           const response: Response = await supertest(app)
                .post(`/api/v1/contacts/${contact.id}/addresses`)
                .set("Cookie", await TestUtil.login())
-               .send({ country: "", postal_code: "1" });
+               .send({ country: "", postal_code: "12345678901" });
 
           expect(response.statusCode).toBe(400);
           expect(response.body.errors).toBeDefined();
@@ -82,7 +82,7 @@ describe("POST /api/v1/contacts/:contactId/addresses", (): void => {
                .set("Cookie", "login=salah")
                .send({ country: "Indonesia" });
 
-          expect(response.statusCode).toBe(400);
+          expect(response.statusCode).toBe(401);
           expect(response.body.errors).toBe("Missing or invalid token");
      });
 
@@ -197,10 +197,23 @@ describe("PUT /api/v1/contacts/:contactId/addresses/:addressId", (): void => {
           const response: Response = await supertest(app)
                .put(`/api/v1/contacts/${contact.id}/addresses/${address.id}`)
                .set("Cookie", await TestUtil.login())
-               .send({ country: "Malaysia" });
+               .send({ country: "" });
 
           expect(response.statusCode).toBe(400);
           expect(response.body.errors).toBeDefined();
+     });
+
+     it("should update without a street", async (): Promise<void> => {
+          const address: Address = await TestUtil.createAddress(contact.id);
+
+          const response: Response = await supertest(app)
+               .put(`/api/v1/contacts/${contact.id}/addresses/${address.id}`)
+               .set("Cookie", await TestUtil.login())
+               .send({ country: "Peru", city: "Lima" });
+
+          expect(response.statusCode).toBe(200);
+          expect(response.body.data.country).toBe("Peru");
+          expect(response.body.data.city).toBe("Lima");
      });
 
      it("should reject if address is not found", async (): Promise<void> => {

@@ -2,7 +2,7 @@ import { User } from "@prisma/client";
 import bcrypt from "bcrypt";
 import { UserRepository } from "../../../src/repository/user-repository";
 import { UserService } from "../../../src/service/user-service";
-import { ErrUserAlreadyExists, ErrUserInvalidCredentials, ErrUserNotFound } from "../../../src/model/user";
+import { ErrUserAlreadyExists, ErrUserInvalidCredentials, ErrUserNotFound, ErrUserWrongPassword } from "../../../src/model/user";
 
 function mockUserRepository(): jest.Mocked<UserRepository> {
      return {
@@ -106,12 +106,22 @@ describe("UserService", (): void => {
                userRepository.findByUsername.mockResolvedValue(user);
                userRepository.update.mockResolvedValue(user);
 
-               await userService.updateProfile("testt", { password: "Newpass" });
+               await userService.updateProfile("testt", { password: "Newpass", old_password: "Testt" });
 
                const [username, data] = userRepository.update.mock.calls[0];
                expect(username).toBe("testt");
                expect(data.password).not.toBe("Newpass");
                expect(await bcrypt.compare("Newpass", data.password as string)).toBe(true);
+          });
+
+          it("should reject a password change when the old password is wrong", async (): Promise<void> => {
+               userRepository.findByUsername.mockResolvedValue(user);
+
+               await expect(userService.updateProfile("testt", { password: "Newpass", old_password: "Wrongpass" }))
+                    .rejects.toBeInstanceOf(ErrUserWrongPassword);
+               await expect(userService.updateProfile("testt", { password: "Newpass" }))
+                    .rejects.toBeInstanceOf(ErrUserWrongPassword);
+               expect(userRepository.update).not.toHaveBeenCalled();
           });
 
           it("should not touch the password when only the name changes", async (): Promise<void> => {

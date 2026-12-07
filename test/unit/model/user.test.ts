@@ -28,6 +28,14 @@ describe("UserRules", (): void => {
           expect(UserRules.update.parse({ username: "other", contacts: { connect: { id: 1 } } })).toEqual({});
      });
 
+     it("should require the old password when changing the password", (): void => {
+          const result = UserRules.update.safeParse({ password: "Newpass" });
+
+          expect(result.success).toBe(false);
+          expect((result as { error: ZodError }).error.issues[0].path).toEqual(["old_password"]);
+          expect(UserRules.update.safeParse({ password: "Newpass", old_password: "Testt" }).success).toBe(true);
+     });
+
 });
 
 describe("toUserResponse", (): void => {

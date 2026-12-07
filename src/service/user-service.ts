@@ -9,7 +9,8 @@ import {
      toUserResponse,
      ErrUserAlreadyExists,
      ErrUserInvalidCredentials,
-     ErrUserNotFound
+     ErrUserNotFound,
+     ErrUserWrongPassword
 } from "../model/user";
 
 export class UserService {
@@ -59,8 +60,15 @@ export class UserService {
                throw new ErrUserNotFound("Rejected to update a user", "User not found");
           }
 
+          if (req.password) {
+               const isOldPasswordValid: boolean = await bcrypt.compare(req.old_password ?? "", user.password);
+               if (!isOldPasswordValid) {
+                    throw new ErrUserWrongPassword("Rejected to update a user", "Old password is wrong");
+               }
+          }
+
           const updatedUser: User = await this.userRepository.update(username, {
-               ...req,
+               name: req.name,
                password: req.password ? await bcrypt.hash(req.password, 10) : undefined
           });
           return toUserResponse(updatedUser);

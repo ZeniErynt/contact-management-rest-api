@@ -19,12 +19,17 @@ describe("ContactRules", (): void => {
           expect(request).toEqual({ first_name: "testt" });
      });
 
+     it("should accept short names and any valid email domain", (): void => {
+          expect(ContactRules.create.safeParse({ first_name: "Budi", last_name: "Lee", email: "budi@ui.ac.id" }).success).toBe(true);
+          expect(ContactRules.create.safeParse({ first_name: "Budi", email: "bukan-email" }).success).toBe(false);
+     });
+
      it("should reject an update without first_name", (): void => {
           expect(ContactRules.update.safeParse({ email: "test@gmail.com" }).success).toBe(false);
      });
 
      it("should default page and size when they are missing", (): void => {
-          expect(ContactRules.search.parse({})).toEqual({ page: 1, size: 1 });
+          expect(ContactRules.search.parse({})).toEqual({ page: 1, size: 10 });
      });
 
      it("should coerce page and size from query strings", (): void => {

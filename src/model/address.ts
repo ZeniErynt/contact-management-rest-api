@@ -14,7 +14,7 @@ export type AddressUpdateRequest = {
      readonly country: string;
      readonly city?: string;
      readonly province?: string;
-     readonly street: string;
+     readonly street?: string;
      readonly postal_code?: string;
 }
 
@@ -42,19 +42,19 @@ export function toAddressResponse(address: Address): AddressResponse {
 export class AddressRules {
 
      public static readonly create: ZodType<AddressCreateRequest> = z.object({
-          country: z.string().min(5).max(100),
-          city: z.string().min(5).max(100).optional(),
-          province: z.string().min(5).max(100).optional(),
-          street: z.string().min(5).max(100).optional(),
-          postal_code: z.string().min(5).max(100).optional()
+          country: z.string().min(1).max(100),
+          city: z.string().min(1).max(100).optional(),
+          province: z.string().min(1).max(100).optional(),
+          street: z.string().min(1).max(200).optional(),
+          postal_code: z.string().min(1).max(10).optional()
      });
 
      public static readonly update: ZodType<AddressUpdateRequest> = z.object({
-          country: z.string().min(5).max(100),
-          city: z.string().min(5).max(100).optional(),
-          province: z.string().min(5).max(100).optional(),
-          street: z.string().min(5).max(100),
-          postal_code: z.string().min(5).max(100).optional()
+          country: z.string().min(1).max(100),
+          city: z.string().min(1).max(100).optional(),
+          province: z.string().min(1).max(100).optional(),
+          street: z.string().min(1).max(200).optional(),
+          postal_code: z.string().min(1).max(10).optional()
      });
 
 }

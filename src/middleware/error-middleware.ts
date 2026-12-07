@@ -1,6 +1,6 @@
 import { NextFunction, Request, Response } from "express";
 import { ZodError } from "zod";
-import { ErrUser, ErrUserNotFound } from "../model/user";
+import { ErrUser, ErrUserAlreadyExists, ErrUserNotFound, ErrUserWrongPassword } from "../model/user";
 import { ErrContact, ErrContactNotFound } from "../model/contact";
 import { ErrAddress, ErrAddressNotFound } from "../model/address";
 import { json } from "../controller/response";
@@ -11,7 +11,15 @@ function statusOf(err: ErrUser | ErrContact | ErrAddress): number {
           return 404;
      }
 
-     // ErrUserAlreadyExists, ErrUserInvalidCredentials
+     if (err instanceof ErrUserAlreadyExists) {
+          return 409;
+     }
+
+     if (err instanceof ErrUserWrongPassword) {
+          return 400;
+     }
+
+     // ErrUserInvalidCredentials
      return 401;
 }
 

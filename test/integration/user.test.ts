@@ -47,7 +47,7 @@ describe("POST /api/v1/users/register", (): void => {
                .post("/api/v1/users/register")
                .send({ username: "testt", name: "testt", password: "Testt" });
 
-          expect(response.statusCode).toBe(401);
+          expect(response.statusCode).toBe(409);
           expect(response.body.errors).toBe("User already exists");
      });
 
@@ -126,7 +126,7 @@ describe("GET /api/v1/users/me", (): void => {
                .get("/api/v1/users/me")
                .set("Cookie", "login=salah");
 
-          expect(response.statusCode).toBe(400);
+          expect(response.statusCode).toBe(401);
           expect(response.body.errors).toBe("Missing or invalid token");
      });
 
@@ -145,7 +145,7 @@ describe("GET /api/v1/users/me", (): void => {
      it("should reject if cookie is missing", async (): Promise<void> => {
           const response: Response = await supertest(app).get("/api/v1/users/me");
 
-          expect(response.statusCode).toBe(400);
+          expect(response.statusCode).toBe(401);
           expect(response.body.errors).toBe("Missing or invalid token");
      });
 
@@ -176,7 +176,7 @@ describe("PATCH /api/v1/users/update", (): void => {
           const response: Response = await supertest(app)
                .patch("/api/v1/users/update")
                .set("Cookie", await TestUtil.login())
-               .send({ password: "TestLagi" });
+               .send({ password: "TestLagi", old_password: "Testt" });
 
           expect(response.statusCode).toBe(200);
 
@@ -188,6 +188,31 @@ describe("PATCH /api/v1/users/update", (): void => {
                .post("/api/v1/users/login")
                .send({ username: "testt", password: "Testt" });
           expect(oldLogin.statusCode).toBe(401);
+     });
+
+     it("should reject a password change without the old password", async (): Promise<void> => {
+          const response: Response = await supertest(app)
+               .patch("/api/v1/users/update")
+               .set("Cookie", await TestUtil.login())
+               .send({ password: "TestLagi" });
+
+          expect(response.statusCode).toBe(400);
+          expect(response.body.errors).toEqual([
+               { path: "old_password", message: "Old password is required to change the password" }
+          ]);
+     });
+
+     it("should reject a password change if the old password is wrong", async (): Promise<void> => {
+          const response: Response = await supertest(app)
+               .patch("/api/v1/users/update")
+               .set("Cookie", await TestUtil.login())
+               .send({ password: "TestLagi", old_password: "Wrongpass" });
+
+          expect(response.statusCode).toBe(400);
+          expect(response.body.errors).toBe("Old password is wrong");
+
+          const user = await prismaClient.user.findUnique({ where: { username: "testt" } });
+          expect(await bcrypt.compare("Testt", user!.password)).toBe(true);
      });
 
      it("should not allow taking over another user's contact", async (): Promise<void> => {
@@ -223,7 +248,7 @@ describe("PATCH /api/v1/users/update", (): void => {
                .set("Cookie", "login=salah")
                .send({ name: "testlagi" });
 
-          expect(response.statusCode).toBe(400);
+          expect(response.statusCode).toBe(401);
           expect(response.body.errors).toBe("Missing or invalid token");
      });
 
@@ -249,12 +274,29 @@ describe("DELETE /api/v1/users/logout", (): void => {
           expect(response.body.data).toBe("OK");
      });
 
+     it("should not accept the token again after logout", async (): Promise<void> => {
+          const cookie: string = await TestUtil.login();
+          await supertest(app).delete("/api/v1/users/logout").set("Cookie", cookie);
+
+          const response: Response = await supertest(app)
+               .get("/api/v1/users/me")
+               .set("Cookie", cookie);
+
+          expect(response.statusCode).toBe(401);
+          expect(response.body.errors).toBe("Missing or invalid token");
+
+          const newLogin: Response = await supertest(app)
+               .get("/api/v1/users/me")
+               .set("Cookie", await TestUtil.login());
+          expect(newLogin.statusCode).toBe(200);
+     });
+
      it("should reject if token is invalid", async (): Promise<void> => {
           const response: Response = await supertest(app)
                .delete("/api/v1/users/logout")
                .set("Cookie", "login=salah");
 
-          expect(response.statusCode).toBe(400);
+          expect(response.statusCode).toBe(401);
           expect(response.headers["set-cookie"]).toBeUndefined();
           expect(response.body.errors).toBe("Missing or invalid token");
      });

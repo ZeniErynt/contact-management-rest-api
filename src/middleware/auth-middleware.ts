@@ -11,7 +11,7 @@ export async function authMiddleware(req: AuthRequest, res: Response, next: Next
      const accessToken: string | undefined = req.cookies["login"];
 
      if (!accessToken) {
-          json(res, 400, "Access denied", {}, "Missing or invalid token");
+          json(res, 401, "Access denied", {}, "Missing or invalid token");
           return;
      }
 
@@ -19,13 +19,13 @@ export async function authMiddleware(req: AuthRequest, res: Response, next: Next
           const decodeToken: JWTPayload = await TokenUtil.verify(accessToken);
 
           if (typeof decodeToken.username !== "string" || decodeToken.username.length < 1) {
-               json(res, 400, "Access denied", {}, "Missing or invalid token");
+               json(res, 401, "Access denied", {}, "Missing or invalid token");
                return;
           }
 
           req.username = decodeToken.username;
      } catch (error) {
-          json(res, 400, "Access denied", {}, "Missing or invalid token");
+          json(res, 401, "Access denied", {}, "Missing or invalid token");
           return;
      }
 

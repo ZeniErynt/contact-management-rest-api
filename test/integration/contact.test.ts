@@ -39,6 +39,31 @@ describe("POST /api/v1/contacts", (): void => {
           expect(contact!.username).toBe("testt");
      });
 
+     it("should accept short names and non .com emails", async (): Promise<void> => {
+          const response: Response = await supertest(app)
+               .post("/api/v1/contacts")
+               .set("Cookie", await TestUtil.login())
+               .send({ first_name: "Budi", last_name: "Lee", email: "budi@ui.ac.id" });
+
+          expect(response.statusCode).toBe(200);
+          expect(response.body.data).toEqual({
+               id: expect.any(Number), first_name: "Budi", last_name: "Lee", email: "budi@ui.ac.id"
+          });
+     });
+
+     it("should return 404 if the user in the token no longer exists", async (): Promise<void> => {
+          const cookie: string = await TestUtil.login();
+          await TestUtil.deleteUser();
+
+          const response: Response = await supertest(app)
+               .post("/api/v1/contacts")
+               .set("Cookie", cookie)
+               .send({ first_name: "testt" });
+
+          expect(response.statusCode).toBe(404);
+          expect(response.body.errors).toBe("User not found");
+     });
+
      it("should reject if data is invalid", async (): Promise<void> => {
           const response: Response = await supertest(app)
                .post("/api/v1/contacts")
@@ -55,7 +80,7 @@ describe("POST /api/v1/contacts", (): void => {
                .set("Cookie", "login=salah")
                .send({ first_name: "testt" });
 
-          expect(response.statusCode).toBe(400);
+          expect(response.statusCode).toBe(401);
           expect(response.body.errors).toBe("Missing or invalid token");
      });
 
@@ -216,7 +241,7 @@ describe("DELETE /api/v1/contacts/:contactId", (): void => {
                .delete(`/api/v1/contacts/${contact.id}`)
                .set("Cookie", "login=salah");
 
-          expect(response.statusCode).toBe(400);
+          expect(response.statusCode).toBe(401);
           expect(response.body.errors).toBe("Missing or invalid token");
      });
 
@@ -228,14 +253,14 @@ describe("GET /api/v1/contacts/search", (): void => {
           await TestUtil.createContact();
      });
 
-     it("should return one contact per page by default", async (): Promise<void> => {
+     it("should return ten contacts per page by default", async (): Promise<void> => {
           const response: Response = await supertest(app)
                .get("/api/v1/contacts/search")
                .set("Cookie", await TestUtil.login());
 
           expect(response.statusCode).toBe(200);
           expect(response.body.data.data).toHaveLength(1);
-          expect(response.body.data.paging).toEqual({ size: 1, total_page: 1, current_page: 1 });
+          expect(response.body.data.paging).toEqual({ size: 10, total_page: 1, current_page: 1 });
      });
 
      it("should search by name, email, and phone", async (): Promise<void> => {
@@ -274,7 +299,7 @@ describe("GET /api/v1/contacts/search", (): void => {
 
           expect(response.statusCode).toBe(200);
           expect(response.body.data.data).toHaveLength(0);
-          expect(response.body.data.paging).toEqual({ size: 1, total_page: 0, current_page: 1 });
+          expect(response.body.data.paging).toEqual({ size: 10, total_page: 0, current_page: 1 });
      });
 
      it("should not return contacts owned by another user", async (): Promise<void> => {

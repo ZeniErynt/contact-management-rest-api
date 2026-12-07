@@ -21,31 +21,42 @@ describe("authMiddleware", (): void => {
           next = jest.fn();
      });
 
-     it("should respond 400 when the cookie is missing", async (): Promise<void> => {
+     it("should respond 401 when the cookie is missing", async (): Promise<void> => {
           const res: Response = mockResponse();
 
           await authMiddleware(mockRequest(), res, next);
 
-          expect(res.status).toHaveBeenCalledWith(400);
+          expect(res.status).toHaveBeenCalledWith(401);
           expect(next).not.toHaveBeenCalled();
      });
 
-     it("should respond 400 when the token is invalid", async (): Promise<void> => {
+     it("should respond 401 when the token is invalid", async (): Promise<void> => {
           const res: Response = mockResponse();
 
           await authMiddleware(mockRequest("not-a-jwt"), res, next);
 
-          expect(res.status).toHaveBeenCalledWith(400);
+          expect(res.status).toHaveBeenCalledWith(401);
           expect(next).not.toHaveBeenCalled();
      });
 
-     it("should respond 400 when the token has no username", async (): Promise<void> => {
+     it("should respond 401 when the token has no username", async (): Promise<void> => {
           const res: Response = mockResponse();
 
           await authMiddleware(mockRequest(await TokenUtil.sign({ name: "testt" }, "1h")), res, next);
 
-          expect(res.status).toHaveBeenCalledWith(400);
+          expect(res.status).toHaveBeenCalledWith(401);
           expect(res.json).toHaveBeenCalledTimes(1);
+          expect(next).not.toHaveBeenCalled();
+     });
+
+     it("should respond 401 when the token was revoked by logout", async (): Promise<void> => {
+          const token: string = await TokenUtil.sign({ username: "testt", name: "testt" }, "1h");
+          TokenUtil.revoke(token);
+          const res: Response = mockResponse();
+
+          await authMiddleware(mockRequest(token), res, next);
+
+          expect(res.status).toHaveBeenCalledWith(401);
           expect(next).not.toHaveBeenCalled();
      });
 

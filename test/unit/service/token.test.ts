@@ -34,4 +34,22 @@ describe("TokenUtil", (): void => {
           await expect(TokenUtil.verify("not-a-jwt")).rejects.toThrow();
      });
 
+     it("should give every token its own id", async (): Promise<void> => {
+          const first = await TokenUtil.verify(await TokenUtil.sign({ id: 1 }, "1h"));
+          const second = await TokenUtil.verify(await TokenUtil.sign({ id: 1 }, "1h"));
+
+          expect(first.jti).toBeDefined();
+          expect(first.jti).not.toBe(second.jti);
+     });
+
+     it("should reject a revoked token but keep other tokens valid", async (): Promise<void> => {
+          const revoked: string = await TokenUtil.sign({ id: 1 }, "1h");
+          const other: string = await TokenUtil.sign({ id: 1 }, "1h");
+
+          TokenUtil.revoke(revoked);
+
+          await expect(TokenUtil.verify(revoked)).rejects.toThrow("Token has been revoked");
+          await expect(TokenUtil.verify(other)).resolves.toBeDefined();
+     });
+
 });

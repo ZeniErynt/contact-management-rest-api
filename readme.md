@@ -7,8 +7,8 @@ It provides user registration and cookie-based JWT authentication, profile manag
 - **Register:** Register a new user.
 - **Login:** Authenticate a user and receive a JWT in an httpOnly cookie.
 - **Get Profile:** Retrieve the current user's profile.
-- **Update Profile:** Update the current user's name and/or password.
-- **Logout:** Clear the auth cookie.
+- **Update Profile:** Update the current user's name and/or password (changing the password requires the old password).
+- **Logout:** Clear the auth cookie and revoke the token.
 
 ### Contact Management API
 - **Create Contact:** Create a new contact.
