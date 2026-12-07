@@ -1,8 +1,9 @@
 {
-     "openapi":"3.0.2",
+     "openapi": "3.0.3",
      "info": {
-          "version":"1.0",
-          "title":"Contact Management System RESTful API",
+          "title": "Contact Management System RESTful API - Contact",
+          "description": "Contacts owned by the logged in user. Contacts of other users are reported as not found.",
+          "version": "1.0",
           "contact": {
                "name": "Muhammad Zaini Gunanda",
                "email": "muhammadzainigunanda@gmail.com"
@@ -10,135 +11,130 @@
      },
      "servers": [
           {
-               "url":"http://localhost:3000/v1"
+               "url": "http://localhost:3000",
+               "description": "Local server (docker compose or npm run start)"
           }
      ],
      "paths": {
           "/api/v1/contacts": {
                "post": {
-                    "tags": ["Contact Management"],
+                    "tags": [
+                         "Contact Management"
+                    ],
                     "summary": "Create Contact",
-                    "description": "Endpoint to create a new contact.",
-                    "parameters": [
+                    "description": "Create a contact owned by the logged in user.",
+                    "security": [
                          {
-                              "name": "Authorization",
-                              "in": "header",
-                              "description": "JWT token for authentication",
-                              "required": true,
-                              "schema": {
-                                   "type": "string"
-                              }
+                              "cookieAuth": []
                          }
                     ],
                     "requestBody": {
+                         "required": true,
                          "content": {
                               "application/json": {
                                    "schema": {
-                                        "type": "object",
-                                        "properties": {
-                                             "first_name": {
-                                                  "required": true,
-                                                  "type": "string",
-                                                  "maximum": 100,
-                                                  "minimum": 5
-                                             },
-                                             "last_name": {
-                                                  "required": false,
-                                                  "type": "string",
-                                                  "maximum": 100,
-                                                  "minimum": 5
-                                             },
-                                             "email": {
-                                                  "required": false,
-                                                  "type": "string",
-                                                  "maximum": 100,
-                                                  "minimum": 5
-                                             },
-                                             "phone": {
-                                                  "required": false,
-                                                  "type": "string",
-                                                  "maximum": 100,
-                                                  "minimum": 5
-                                             }
-                                        }
+                                        "$ref": "#/components/schemas/ContactCreateRequest"
                                    },
                                    "example": {
-                                        "first_name": "Example first name",
-                                        "last_name": "Example last name",
-                                        "email": "example@gmail.com",
-                                        "phone": "08925125255"
+                                        "first_name": "Budi",
+                                        "last_name": "Santoso",
+                                        "email": "budi@example.com",
+                                        "phone": "081234567890"
                                    }
                               }
                          }
                     },
                     "responses": {
                          "200": {
-                              "description": "Success response with kontak data",
+                              "description": "Contact created",
                               "content": {
                                    "application/json": {
+                                        "schema": {
+                                             "$ref": "#/components/schemas/ContactResponse"
+                                        },
                                         "example": {
                                              "success": true,
                                              "message": "Contact created successfully",
                                              "data": {
                                                   "id": 1,
-                                                  "first_name": "Example first name",
-                                                  "last_name": "Example last name",
-                                                  "email": "example@gmail.com",
-                                                  "phone": "08925125255"
-                                             }
-                                        }
-                                   }
-                              }
-                         },
-                         "401": {
-                              "description": "Unauthorized: Missing or invalid token",
-                              "content": {
-                                   "application/json": {
-                                        "example": {
-                                             "success": false,
-                                             "message": "Access denied",
-                                             "data": {}
+                                                  "first_name": "Budi",
+                                                  "last_name": "Santoso",
+                                                  "email": "budi@example.com",
+                                                  "phone": "081234567890"
+                                             },
+                                             "errors": {}
                                         }
                                    }
                               }
                          },
                          "400": {
-                              "description": "Bad Request: Validation Failed",
+                              "description": "Bad Request: validation failed",
                               "content": {
                                    "application/json": {
+                                        "schema": {
+                                             "$ref": "#/components/schemas/Error"
+                                        },
                                         "example": {
                                              "success": false,
                                              "message": "Validation failed. Please check your input.",
-                                             "data": {},
                                              "errors": [
                                                   {
                                                        "path": "first_name",
-                                                       "message": "String must contain at least 5 character"
-                                                  },
-                                                  {
-                                                       "path": "last_name",
-                                                       "message": "String must contain at least 5 character"
+                                                       "message": "String must contain at least 1 character(s)"
                                                   },
                                                   {
                                                        "path": "email",
-                                                       "message": "Invalid input must end with '.com'"
-                                                  },
-                                                  {
-                                                       "path": "phone",
-                                                       "message": "String must contain at least 5 character"
+                                                       "message": "Invalid email"
                                                   }
-                                             ]
+                                             ],
+                                             "data": {}
+                                        }
+                                   }
+                              }
+                         },
+                         "401": {
+                              "description": "Unauthorized: missing, invalid, expired or logged out token",
+                              "content": {
+                                   "application/json": {
+                                        "schema": {
+                                             "$ref": "#/components/schemas/Error"
+                                        },
+                                        "example": {
+                                             "success": false,
+                                             "message": "Access denied",
+                                             "errors": "Missing or invalid token",
+                                             "data": {}
+                                        }
+                                   }
+                              }
+                         },
+                         "404": {
+                              "description": "Not Found: the user in the token no longer exists",
+                              "content": {
+                                   "application/json": {
+                                        "schema": {
+                                             "$ref": "#/components/schemas/Error"
+                                        },
+                                        "example": {
+                                             "success": false,
+                                             "message": "Rejected to create a contact",
+                                             "errors": "User not found",
+                                             "data": {}
                                         }
                                    }
                               }
                          },
                          "500": {
-                              "description": "Internal Server Errors",
+                              "description": "Internal server error",
                               "content": {
                                    "application/json": {
+                                        "schema": {
+                                             "$ref": "#/components/schemas/Error"
+                                        },
                                         "example": {
                                              "success": false,
-                                             "message": "Server internal errors",
+                                             "message": "Internal server error",
+                                             "errors": "Internal server error",
                                              "data": {}
                                         }
                                    }
@@ -147,85 +143,261 @@
                     }
                }
           },
-
-
-          "/api/v1/contacts/{contactId}": {
+          "/api/v1/contacts/search": {
                "get": {
-                    "operationId": "getContactById",
-                    "tags": ["Contact Management"],
-                    "summary": "Get Contact",
-                    "description": "Endpoint to retrieve contact information.",
+                    "tags": [
+                         "Contact Management"
+                    ],
+                    "summary": "Search Contacts",
+                    "description": "Search the logged in user's contacts. Every filter is a partial match and all given filters must match.",
+                    "security": [
+                         {
+                              "cookieAuth": []
+                         }
+                    ],
                     "parameters": [
                          {
-                              "name": "Authorization",
-                              "in": "header",
-                              "description": "JWT token for authentication",
-                              "required": true,
+                              "name": "name",
+                              "in": "query",
+                              "required": false,
+                              "description": "Matches first_name or last_name",
                               "schema": {
-                                   "type": "string"
+                                   "type": "string",
+                                   "minLength": 1
                               }
                          },
                          {
-                              "name": "contactId",
-                              "in": "path",
-                              "description": "ID of the contact",
-                              "required": true,
+                              "name": "email",
+                              "in": "query",
+                              "required": false,
+                              "description": "Matches email",
+                              "schema": {
+                                   "type": "string",
+                                   "minLength": 1
+                              }
+                         },
+                         {
+                              "name": "phone",
+                              "in": "query",
+                              "required": false,
+                              "description": "Matches phone",
+                              "schema": {
+                                   "type": "string",
+                                   "minLength": 1
+                              }
+                         },
+                         {
+                              "name": "page",
+                              "in": "query",
+                              "required": false,
+                              "description": "Page number",
                               "schema": {
                                    "type": "integer",
-                                   "format": "int64"
+                                   "minimum": 1,
+                                   "default": 1
+                              }
+                         },
+                         {
+                              "name": "size",
+                              "in": "query",
+                              "required": false,
+                              "description": "Contacts per page",
+                              "schema": {
+                                   "type": "integer",
+                                   "minimum": 1,
+                                   "maximum": 100,
+                                   "default": 10
                               }
                          }
                     ],
                     "responses": {
                          "200": {
-                              "description": "Success response with contact data",
+                              "description": "A page of contacts",
                               "content": {
                                    "application/json": {
+                                        "schema": {
+                                             "$ref": "#/components/schemas/ContactSearchResponse"
+                                        },
                                         "example": {
                                              "success": true,
-                                             "message": "Contact data retrieved successfully",
+                                             "message": "Contacts retrieved successfully",
                                              "data": {
-                                                  "id": 1,
-                                                  "first_name": "Example first name",
-                                                  "last_name": "Example last name",
-                                                  "email": "example@gmail.com",
-                                                  "phone": "08925125255"
-                                             }
+                                                  "data": [
+                                                       {
+                                                            "id": 1,
+                                                            "first_name": "Budi",
+                                                            "last_name": "Hartono",
+                                                            "email": "budi@ui.ac.id",
+                                                            "phone": "081234567891"
+                                                       },
+                                                       {
+                                                            "id": 2,
+                                                            "first_name": "Siti",
+                                                            "last_name": "Aminah",
+                                                            "email": "siti@example.com"
+                                                       }
+                                                  ],
+                                                  "paging": {
+                                                       "size": 10,
+                                                       "total_page": 1,
+                                                       "current_page": 1
+                                                  }
+                                             },
+                                             "errors": {}
                                         }
                                    }
                               }
                          },
-                         "401": {
-                              "description": "Unauthorized: Missing or invalid token",
+                         "400": {
+                              "description": "Bad Request: invalid page or size",
                               "content": {
                                    "application/json": {
+                                        "schema": {
+                                             "$ref": "#/components/schemas/Error"
+                                        },
                                         "example": {
                                              "success": false,
-                                             "message": "Access denied",
+                                             "message": "Validation failed. Please check your input.",
+                                             "errors": [
+                                                  {
+                                                       "path": "page",
+                                                       "message": "Number must be greater than or equal to 1"
+                                                  },
+                                                  {
+                                                       "path": "size",
+                                                       "message": "Number must be less than or equal to 100"
+                                                  }
+                                             ],
                                              "data": {}
                                         }
                                    }
                               }
                          },
-                         "404": {
-                              "description": "Bad request: Contact not found",
+                         "401": {
+                              "description": "Unauthorized: missing, invalid, expired or logged out token",
                               "content": {
                                    "application/json": {
+                                        "schema": {
+                                             "$ref": "#/components/schemas/Error"
+                                        },
                                         "example": {
                                              "success": false,
-                                             "message": "Contact not found",
+                                             "message": "Access denied",
+                                             "errors": "Missing or invalid token",
                                              "data": {}
                                         }
                                    }
                               }
                          },
                          "500": {
-                              "description": "Internal Server Errors",
+                              "description": "Internal server error",
                               "content": {
                                    "application/json": {
+                                        "schema": {
+                                             "$ref": "#/components/schemas/Error"
+                                        },
                                         "example": {
                                              "success": false,
-                                             "message": "Server internal errors",
+                                             "message": "Internal server error",
+                                             "errors": "Internal server error",
+                                             "data": {}
+                                        }
+                                   }
+                              }
+                         }
+                    }
+               }
+          },
+          "/api/v1/contacts/{contactId}": {
+               "parameters": [
+                    {
+                         "name": "contactId",
+                         "in": "path",
+                         "required": true,
+                         "description": "Id of a contact owned by the logged in user",
+                         "schema": {
+                              "type": "integer",
+                              "minimum": 1
+                         }
+                    }
+               ],
+               "get": {
+                    "tags": [
+                         "Contact Management"
+                    ],
+                    "summary": "Get Contact",
+                    "description": "Get a contact by its id.",
+                    "security": [
+                         {
+                              "cookieAuth": []
+                         }
+                    ],
+                    "responses": {
+                         "200": {
+                              "description": "Contact found",
+                              "content": {
+                                   "application/json": {
+                                        "schema": {
+                                             "$ref": "#/components/schemas/ContactResponse"
+                                        },
+                                        "example": {
+                                             "success": true,
+                                             "message": "Contact retrieved successfully",
+                                             "data": {
+                                                  "id": 1,
+                                                  "first_name": "Budi",
+                                                  "last_name": "Santoso",
+                                                  "email": "budi@example.com",
+                                                  "phone": "081234567890"
+                                             },
+                                             "errors": {}
+                                        }
+                                   }
+                              }
+                         },
+                         "401": {
+                              "description": "Unauthorized: missing, invalid, expired or logged out token",
+                              "content": {
+                                   "application/json": {
+                                        "schema": {
+                                             "$ref": "#/components/schemas/Error"
+                                        },
+                                        "example": {
+                                             "success": false,
+                                             "message": "Access denied",
+                                             "errors": "Missing or invalid token",
+                                             "data": {}
+                                        }
+                                   }
+                              }
+                         },
+                         "404": {
+                              "description": "Not Found: the contact does not exist or belongs to another user",
+                              "content": {
+                                   "application/json": {
+                                        "schema": {
+                                             "$ref": "#/components/schemas/Error"
+                                        },
+                                        "example": {
+                                             "success": false,
+                                             "message": "Rejected to find a contact",
+                                             "errors": "Contact not found",
+                                             "data": {}
+                                        }
+                                   }
+                              }
+                         },
+                         "500": {
+                              "description": "Internal server error",
+                              "content": {
+                                   "application/json": {
+                                        "schema": {
+                                             "$ref": "#/components/schemas/Error"
+                                        },
+                                        "example": {
+                                             "success": false,
+                                             "message": "Internal server error",
+                                             "errors": "Internal server error",
                                              "data": {}
                                         }
                                    }
@@ -233,154 +405,120 @@
                          }
                     }
                },
-
                "put": {
-                    "operationId": "updateContactById",
-                    "tags": ["Contact Management"],
-                    "summary": "Update contact",
-                    "description": "Endpoint to update contact information.",
-                    "parameters": [
+                    "tags": [
+                         "Contact Management"
+                    ],
+                    "summary": "Update Contact",
+                    "description": "Update a contact. first_name is required; optional fields that are left out keep their current value.",
+                    "security": [
                          {
-                              "name": "Authorization",
-                              "in": "header",
-                              "description": "JWT token for Authetication",
-                              "required": true,
-                              "schema": {
-                                   "type": "string"
-                              }
-                         },
-                         {
-                              "name": "contactId",
-                              "in": "path",
-                              "description": "ID of the contact",
-                              "required": true,
-                              "schema": {
-                                   "type": "integer",
-                                   "format": "int64"
-                              }
+                              "cookieAuth": []
                          }
                     ],
                     "requestBody": {
+                         "required": true,
                          "content": {
                               "application/json": {
                                    "schema": {
-                                        "type": "object",
-                                        "properties": {
-                                             "first_name": {
-                                                  "required": true,
-                                                  "type": "string",
-                                                  "maximum": 100,
-                                                  "minimum": 5
-                                             },
-                                             "last_name": {
-                                                  "required": false,
-                                                  "type": "string",
-                                                  "maximum": 100,
-                                                  "minimum": 5
-                                             },
-                                             "email": {
-                                                  "required": false,
-                                                  "type": "string",
-                                                  "maximum": 100,
-                                                  "minimum": 5
-                                             },
-                                             "phone": {
-                                                  "required": false,
-                                                  "type": "string",
-                                                  "maximum": 100,
-                                                  "minimum": 5
-                                             }
-                                        }
+                                        "$ref": "#/components/schemas/ContactUpdateRequest"
                                    },
                                    "example": {
-                                        "first_name": "Example a new first name",
-                                        "last_name": "Example a nwe last name",
-                                        "email": "example@gmail.com",
-                                        "phone": "08925125255"
+                                        "first_name": "Budi",
+                                        "last_name": "Hartono",
+                                        "email": "budi@ui.ac.id",
+                                        "phone": "081234567891"
                                    }
                               }
                          }
                     },
                     "responses": {
                          "200": {
-                              "description": "Success response with contact data",
+                              "description": "Contact updated",
                               "content": {
                                    "application/json": {
+                                        "schema": {
+                                             "$ref": "#/components/schemas/ContactResponse"
+                                        },
                                         "example": {
                                              "success": true,
                                              "message": "Contact updated successfully",
                                              "data": {
                                                   "id": 1,
-                                                  "first_name": "Example a new first name",
-                                                  "last_name": "Example a new last name",
-                                                  "email": "example@gmail.com",
-                                                  "phone": "08925125255"
-                                             }
+                                                  "first_name": "Budi",
+                                                  "last_name": "Hartono",
+                                                  "email": "budi@ui.ac.id",
+                                                  "phone": "081234567891"
+                                             },
+                                             "errors": {}
                                         }
                                    }
                               }
                          },
                          "400": {
-                              "description": "Bad Request: Validation Failed",
+                              "description": "Bad Request: validation failed",
                               "content": {
                                    "application/json": {
+                                        "schema": {
+                                             "$ref": "#/components/schemas/Error"
+                                        },
                                         "example": {
                                              "success": false,
                                              "message": "Validation failed. Please check your input.",
-                                             "data": {},
                                              "errors": [
                                                   {
                                                        "path": "first_name",
-                                                       "message": "String must contain at least 5 character"
-                                                  },
-                                                  {
-                                                       "path": "last_name",
-                                                       "message": "String must contain at least 5 character"
-                                                  },
-                                                  {
-                                                       "path": "email",
-                                                       "message": "Invalid input must end with '.com'"
-                                                  },
-                                                  {
-                                                       "path": "phone",
-                                                       "message": "String must contain at least 5 character"
+                                                       "message": "Required"
                                                   }
-                                             ]
-                                        }
-                                   }
-                              }
-                         },
-                         "404": {
-                              "description": "Bad request: Contact not found",
-                              "content": {
-                                   "application/json": {
-                                        "example": {
-                                             "success": false,
-                                             "message": "Contact not found",
+                                             ],
                                              "data": {}
                                         }
                                    }
                               }
                          },
                          "401": {
-                              "description": "Unauthorized: Missing or invalid token",
+                              "description": "Unauthorized: missing, invalid, expired or logged out token",
                               "content": {
                                    "application/json": {
+                                        "schema": {
+                                             "$ref": "#/components/schemas/Error"
+                                        },
                                         "example": {
                                              "success": false,
                                              "message": "Access denied",
+                                             "errors": "Missing or invalid token",
+                                             "data": {}
+                                        }
+                                   }
+                              }
+                         },
+                         "404": {
+                              "description": "Not Found: the contact does not exist or belongs to another user",
+                              "content": {
+                                   "application/json": {
+                                        "schema": {
+                                             "$ref": "#/components/schemas/Error"
+                                        },
+                                        "example": {
+                                             "success": false,
+                                             "message": "Rejected to find a contact",
+                                             "errors": "Contact not found",
                                              "data": {}
                                         }
                                    }
                               }
                          },
                          "500": {
-                              "description": "Internal Server Errors",
+                              "description": "Internal server error",
                               "content": {
                                    "application/json": {
+                                        "schema": {
+                                             "$ref": "#/components/schemas/Error"
+                                        },
                                         "example": {
                                              "success": false,
-                                             "message": "Server internal errors",
+                                             "message": "Internal server error",
+                                             "errors": "Internal server error",
                                              "data": {}
                                         }
                                    }
@@ -388,217 +526,342 @@
                          }
                     }
                },
-
                "delete": {
-                    "operationId": "removeContactById",
-                    "tags": ["Contact Management"],
-                    "summary": "Remove Contact",
-                    "description": "Endpoint to remove a contact.",
-                    "parameters": [
+                    "tags": [
+                         "Contact Management"
+                    ],
+                    "summary": "Delete Contact",
+                    "description": "Delete a contact together with all of its addresses.",
+                    "security": [
                          {
-                              "name": "Authorization",
-                              "in": "header",
-                              "description": "JWT token for Authetication",
-                              "required": true,
-                              "schema": {
-                                   "type": "string"
-                              }
-                         },
-                         {
-                              "name": "contactId",
-                              "in": "path",
-                              "description": "ID of the contact",
-                              "required": true,
-                              "schema": {
-                                   "type": "integer",
-                                   "format": "int64"
-                              }
+                              "cookieAuth": []
                          }
                     ],
                     "responses": {
                          "200": {
-                              "description": "Contact Successfully Removed",
+                              "description": "Contact deleted",
                               "content": {
                                    "application/json": {
+                                        "schema": {
+                                             "$ref": "#/components/schemas/EmptyResponse"
+                                        },
                                         "example": {
                                              "success": true,
                                              "message": "Contact removed successfully",
-                                             "data": "OK"
+                                             "data": {},
+                                             "errors": {}
                                         }
                                    }
                               }
                          },
                          "401": {
-                              "description": "Unauthorized: Missing or invalid token",
+                              "description": "Unauthorized: missing, invalid, expired or logged out token",
                               "content": {
                                    "application/json": {
+                                        "schema": {
+                                             "$ref": "#/components/schemas/Error"
+                                        },
                                         "example": {
                                              "success": false,
                                              "message": "Access denied",
+                                             "errors": "Missing or invalid token",
                                              "data": {}
                                         }
                                    }
                               }
                          },
                          "404": {
-                              "description": "Bad request: Contact not found",
+                              "description": "Not Found: the contact does not exist or belongs to another user",
                               "content": {
                                    "application/json": {
+                                        "schema": {
+                                             "$ref": "#/components/schemas/Error"
+                                        },
                                         "example": {
                                              "success": false,
-                                             "message": "Contact not found",
+                                             "message": "Rejected to find a contact",
+                                             "errors": "Contact not found",
                                              "data": {}
                                         }
                                    }
                               }
                          },
                          "500": {
-                              "description": "Internal Server Errors",
+                              "description": "Internal server error",
                               "content": {
                                    "application/json": {
+                                        "schema": {
+                                             "$ref": "#/components/schemas/Error"
+                                        },
                                         "example": {
                                              "success": false,
-                                             "message": "Server internal errors",
+                                             "message": "Internal server error",
+                                             "errors": "Internal server error",
                                              "data": {}
                                         }
                                    }
                               }
                          }
-                    }                 
+                    }
+               }
+          }
+     },
+     "components": {
+          "securitySchemes": {
+               "cookieAuth": {
+                    "type": "apiKey",
+                    "in": "cookie",
+                    "name": "login",
+                    "description": "JWT set as an httpOnly cookie by POST /api/v1/users/login. Expires after EXPIRES_IN, or right away on logout."
                }
           },
-          
-
-          "/api/v1/contacts/search": {
-               "get": {
-                    "tags": ["Contact Management"],
-                    "summary": "Search Contacts",
-                    "description": "Endpoint to search contacts",
-                    "parameters": [
-                         {
-                              "name": "Authorization",
-                              "in": "header",
-                              "description": "JWT token for Authetication",
-                              "required": true,
-                              "schema": {
-                                   "type": "string"
-                              }
-                         },
-                         {
-                              "name": "name",
-                              "in": "query",
-                              "description": "Contact first name or last name",
-                              "required": false,
-                              "schema": {
-                                   "type": "string"
-                              }
-                         },
-                         {
-                              "name": "phone",
-                              "in": "query",
-                              "description": "Contact phone number",
-                              "required": false,
-                              "schema": {
-                                   "type": "string"
-                              }
-                         },
-                         {
-                              "name": "email",
-                              "in": "query",
-                              "description": "Contact email",
-                              "required": false,
-                              "schema": {
-                                   "type": "string"
-                              }
-                         },
-                         {
-                              "name": "page",
-                              "in": "query",
-                              "description": "Page number for pagination (default: 1)",
-                              "required": false,
-                              "schema": {
-                                   "type": "integer",
-                                   "format": "int64",
-                                   "minimum": 1
-                              }
-                         },
-                         {
-                              "name": "size",
-                              "in": "query",
-                              "description": "Number of items per page (default: 10)",
-                              "required": false,
-                              "schema": {
-                                   "type": "integer",
-                                   "format": "int64",
-                                   "minimum": 1
-                              }
-                         }
+          "schemas": {
+               "Error": {
+                    "type": "object",
+                    "description": "Every non 2xx response. errors is a string for domain errors and a list of field issues for validation errors.",
+                    "required": [
+                         "success",
+                         "message",
+                         "data",
+                         "errors"
                     ],
-                    "responses": {
-                         "200": {
-                              "description": "Contacts Retrieved Successfully",
-                              "content": {
-                                   "application/json": {
-                                        "example": {
-                                             "success": true,
-                                             "message": "Contacts retrieved successfully",
-                                             "data": [
-                                                  {
-                                                       "id": 1,
-                                                       "first_name": "Example first name",
-                                                       "last_name": "Example last name",
-                                                       "email": "example1@gmail.com",
-                                                       "phone": "513532355"
-                                                  },
-                                                  {
-                                                       "id": 2,
-                                                       "first_name": "Example first name",
-                                                       "last_name": "Example last name",
-                                                       "email": "example2@gmail.com",
-                                                       "phone": "513532356"
-                                                  },
-                                                  {
-                                                       "id": 3,
-                                                       "first_name": "Example first name",
-                                                       "last_name": "Example last name",
-                                                       "email": "example3@gmail.com",
-                                                       "phone": "513532357"
-                                                  }
-                                             ],
-                                             "paging": {
-                                                  "current_page": 1,
-                                                  "total_page": 10,
-                                                  "size": 10
-                                             }
-                                        }
-                                   }
-                              }
+                    "properties": {
+                         "success": {
+                              "type": "boolean",
+                              "example": false
                          },
-                         "401": {
-                              "description": "Unauthorized: Missing or invalid token",
-                              "content": {
-                                   "application/json": {
-                                        "example": {
-                                             "success": false,
-                                             "message": "Access denied",
-                                             "data": {}
-                                        }
-                                   }
-                              }
+                         "message": {
+                              "type": "string"
                          },
-                         "500": {
-                              "description": "Internal Server Errors",
-                              "content": {
-                                   "application/json": {
-                                        "example": {
-                                             "success": false,
-                                             "message": "Server internal errors",
-                                             "data": {}
+                         "data": {
+                              "type": "object",
+                              "description": "Always an empty object on errors"
+                         },
+                         "errors": {
+                              "oneOf": [
+                                   {
+                                        "type": "string"
+                                   },
+                                   {
+                                        "type": "array",
+                                        "items": {
+                                             "$ref": "#/components/schemas/FieldIssue"
                                         }
                                    }
-                              }
+                              ]
                          }
-                    }                   
+                    }
+               },
+               "FieldIssue": {
+                    "type": "object",
+                    "required": [
+                         "path",
+                         "message"
+                    ],
+                    "properties": {
+                         "path": {
+                              "type": "string"
+                         },
+                         "message": {
+                              "type": "string"
+                         }
+                    }
+               },
+               "ContactCreateRequest": {
+                    "type": "object",
+                    "required": [
+                         "first_name"
+                    ],
+                    "properties": {
+                         "first_name": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 100
+                         },
+                         "last_name": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 100
+                         },
+                         "email": {
+                              "type": "string",
+                              "format": "email",
+                              "maxLength": 100
+                         },
+                         "phone": {
+                              "type": "string",
+                              "maxLength": 20
+                         }
+                    }
+               },
+               "ContactUpdateRequest": {
+                    "type": "object",
+                    "required": [
+                         "first_name"
+                    ],
+                    "description": "Optional fields that are left out keep their current value.",
+                    "properties": {
+                         "first_name": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 100
+                         },
+                         "last_name": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 100
+                         },
+                         "email": {
+                              "type": "string",
+                              "format": "email",
+                              "maxLength": 100
+                         },
+                         "phone": {
+                              "type": "string",
+                              "maxLength": 20
+                         }
+                    }
+               },
+               "Contact": {
+                    "type": "object",
+                    "required": [
+                         "id",
+                         "first_name"
+                    ],
+                    "description": "Empty optional fields are left out",
+                    "properties": {
+                         "id": {
+                              "type": "integer"
+                         },
+                         "first_name": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 100
+                         },
+                         "last_name": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 100
+                         },
+                         "email": {
+                              "type": "string",
+                              "format": "email",
+                              "maxLength": 100
+                         },
+                         "phone": {
+                              "type": "string",
+                              "maxLength": 20
+                         }
+                    }
+               },
+               "Paging": {
+                    "type": "object",
+                    "required": [
+                         "size",
+                         "total_page",
+                         "current_page"
+                    ],
+                    "properties": {
+                         "size": {
+                              "type": "integer"
+                         },
+                         "total_page": {
+                              "type": "integer"
+                         },
+                         "current_page": {
+                              "type": "integer"
+                         }
+                    }
+               },
+               "ContactResponse": {
+                    "type": "object",
+                    "description": "Success response with the contact",
+                    "required": [
+                         "success",
+                         "message",
+                         "data",
+                         "errors"
+                    ],
+                    "properties": {
+                         "success": {
+                              "type": "boolean"
+                         },
+                         "message": {
+                              "type": "string"
+                         },
+                         "data": {
+                              "$ref": "#/components/schemas/Contact"
+                         },
+                         "errors": {
+                              "type": "object",
+                              "description": "Always an empty object on success"
+                         }
+                    }
+               },
+               "ContactSearchResponse": {
+                    "type": "object",
+                    "description": "Success response with a page of contacts",
+                    "required": [
+                         "success",
+                         "message",
+                         "data",
+                         "errors"
+                    ],
+                    "properties": {
+                         "success": {
+                              "type": "boolean"
+                         },
+                         "message": {
+                              "type": "string"
+                         },
+                         "data": {
+                              "type": "object",
+                              "required": [
+                                   "data",
+                                   "paging"
+                              ],
+                              "properties": {
+                                   "data": {
+                                        "type": "array",
+                                        "items": {
+                                             "$ref": "#/components/schemas/Contact"
+                                        }
+                                   },
+                                   "paging": {
+                                        "$ref": "#/components/schemas/Paging"
+                                   }
+                              }
+                         },
+                         "errors": {
+                              "type": "object",
+                              "description": "Always an empty object on success"
+                         }
+                    }
+               },
+               "EmptyResponse": {
+                    "type": "object",
+                    "description": "Success response with an empty object as data",
+                    "required": [
+                         "success",
+                         "message",
+                         "data",
+                         "errors"
+                    ],
+                    "properties": {
+                         "success": {
+                              "type": "boolean"
+                         },
+                         "message": {
+                              "type": "string"
+                         },
+                         "data": {
+                              "type": "object"
+                         },
+                         "errors": {
+                              "type": "object",
+                              "description": "Always an empty object on success"
+                         }
+                    }
                }
           }
      }

@@ -1,8 +1,9 @@
 {
-     "openapi":"3.0.2",
+     "openapi": "3.0.3",
      "info": {
-          "version":"1.0",
-          "title":"Contact Management System RESTful API",
+          "title": "Contact Management System RESTful API - Address",
+          "description": "Addresses of a contact owned by the logged in user.",
+          "version": "1.0",
           "contact": {
                "name": "Muhammad Zaini Gunanda",
                "email": "muhammadzainigunanda@gmail.com"
@@ -10,170 +11,144 @@
      },
      "servers": [
           {
-               "url":"http://localhost:3000/v1"
+               "url": "http://localhost:3000",
+               "description": "Local server (docker compose or npm run start)"
           }
      ],
      "paths": {
           "/api/v1/contacts/{contactId}/addresses": {
+               "parameters": [
+                    {
+                         "name": "contactId",
+                         "in": "path",
+                         "required": true,
+                         "description": "Id of a contact owned by the logged in user",
+                         "schema": {
+                              "type": "integer",
+                              "minimum": 1
+                         }
+                    }
+               ],
                "post": {
-                    "operationId": "createAddressByContactId",
-                    "tags": ["Address Management"],
-                    "summary": "Create new address",
-                    "description": "Endpoint to create a new address associated with a specific contact ID",
-                    "parameters": [
+                    "tags": [
+                         "Address Management"
+                    ],
+                    "summary": "Create Address",
+                    "description": "Add an address to a contact.",
+                    "security": [
                          {
-                              "name": "Authorization",
-                              "in": "header",
-                              "description": "JWT token for authentication",
-                              "required": true,
-                              "schema": {
-                                   "type": "string"
-                              }
-                         },
-                         {
-                              "name": "contactId",
-                              "in": "path",
-                              "description": "ID of the contact",
-                              "required": true,
-                              "schema": {
-                                   "type": "integer",
-                                   "format": "int64"
-                              }
+                              "cookieAuth": []
                          }
                     ],
                     "requestBody": {
+                         "required": true,
                          "content": {
                               "application/json": {
                                    "schema": {
-                                        "type": "object",
-                                        "properties": {
-                                             "country": {
-                                                  "required": true,
-                                                  "type": "string",
-                                                  "maximum": 100,
-                                                  "minimum": 5
-                                             },
-                                             "city": {
-                                                  "required": false,
-                                                  "type": "string",
-                                                  "maximum": 100,
-                                                  "minimum": 5
-                                             },
-                                             "province": {
-                                                  "required": false,
-                                                  "type": "string",
-                                                  "maximum": 100,
-                                                  "minimum": 5
-                                             },
-                                             "street": {
-                                                  "required": false,
-                                                  "type": "string",
-                                                  "maximum": 100,
-                                                  "minimum": 5
-                                             },
-                                             "postal_code": {
-                                                  "required": false,
-                                                  "type": "string",
-                                                  "maxItems": 100,
-                                                  "minimum": 5
-                                             }
-                                        }
+                                        "$ref": "#/components/schemas/AddressCreateRequest"
                                    },
                                    "example": {
-                                        "country": "Example country",
-                                        "city": "Example city",
-                                        "province": "Example province",
-                                        "street": "Example street",
-                                        "postal_code": "53135"
+                                        "country": "Indonesia",
+                                        "city": "Semarang",
+                                        "province": "Jawa Tengah",
+                                        "street": "Jl. Pemuda No. 1",
+                                        "postal_code": "50132"
                                    }
                               }
                          }
                     },
                     "responses": {
                          "200": {
-                              "description": "Success response with address data",
+                              "description": "Address created",
                               "content": {
                                    "application/json": {
+                                        "schema": {
+                                             "$ref": "#/components/schemas/AddressResponse"
+                                        },
                                         "example": {
                                              "success": true,
                                              "message": "Address created successfully",
                                              "data": {
                                                   "id": 1,
-                                                  "country": "Example country",
-                                                  "city": "Example city",
-                                                  "province": "Example city",
-                                                  "street": "Example street",
-                                                  "postal_code": "53135"
-                                             }
-                                        }
-                                   }
-                              }
-                         },
-                         "404": {
-                              "description": "Not Found: Contact not found",
-                              "content": {
-                                   "application/json": {
-                                        "example": {
-                                             "success": false,
-                                             "message": "Contact not found",
-                                             "data": {}
+                                                  "country": "Indonesia",
+                                                  "city": "Semarang",
+                                                  "province": "Jawa Tengah",
+                                                  "street": "Jl. Pemuda No. 1",
+                                                  "postal_code": "50132"
+                                             },
+                                             "errors": {}
                                         }
                                    }
                               }
                          },
                          "400": {
-                              "description": "Bad Request: Validation Failed",
+                              "description": "Bad Request: validation failed",
                               "content": {
                                    "application/json": {
+                                        "schema": {
+                                             "$ref": "#/components/schemas/Error"
+                                        },
                                         "example": {
                                              "success": false,
                                              "message": "Validation failed. Please check your input.",
-                                             "data": {},
                                              "errors": [
                                                   {
                                                        "path": "country",
-                                                       "message": "String must contain at least 5 character"
-                                                  },
-                                                  {
-                                                       "path": "city",
-                                                       "message": "String must contain at least 5 character"
-                                                  },
-                                                  {
-                                                       "path": "province",
-                                                       "message": "String must contain at least 5 character"
-                                                  },
-                                                  {
-                                                       "path": "street",
-                                                       "message": "String must contain at least 5 character"
+                                                       "message": "String must contain at least 1 character(s)"
                                                   },
                                                   {
                                                        "path": "postal_code",
-                                                       "message": "String must contain at least 5 character"
+                                                       "message": "String must contain at most 10 character(s)"
                                                   }
-                                             ]
+                                             ],
+                                             "data": {}
                                         }
                                    }
                               }
                          },
                          "401": {
-                              "description": "Unauthorized: Missing or invalid token",
+                              "description": "Unauthorized: missing, invalid, expired or logged out token",
                               "content": {
                                    "application/json": {
+                                        "schema": {
+                                             "$ref": "#/components/schemas/Error"
+                                        },
                                         "example": {
                                              "success": false,
                                              "message": "Access denied",
+                                             "errors": "Missing or invalid token",
+                                             "data": {}
+                                        }
+                                   }
+                              }
+                         },
+                         "404": {
+                              "description": "Not Found: the contact does not exist or belongs to another user",
+                              "content": {
+                                   "application/json": {
+                                        "schema": {
+                                             "$ref": "#/components/schemas/Error"
+                                        },
+                                        "example": {
+                                             "success": false,
+                                             "message": "Rejected to find a contact",
+                                             "errors": "Contact not found",
                                              "data": {}
                                         }
                                    }
                               }
                          },
                          "500": {
-                              "description": "Internal Server Error",
+                              "description": "Internal server error",
                               "content": {
                                    "application/json": {
+                                        "schema": {
+                                             "$ref": "#/components/schemas/Error"
+                                        },
                                         "example": {
                                              "success": false,
-                                             "message": "Server internal errors",
+                                             "message": "Internal server error",
+                                             "errors": "Internal server error",
                                              "data": {}
                                         }
                                    }
@@ -181,199 +156,209 @@
                          }
                     }
                },
-
                "get": {
-                    "operationId": "getDataAddressByContactId",
-                    "tags": ["Address Management"],
-                    "summary": "Get addresses by contact ID",
-                    "description": "Endpoint to get all addresses associated with a specific contact ID",
-                    "parameters": [
+                    "tags": [
+                         "Address Management"
+                    ],
+                    "summary": "List Addresses",
+                    "description": "List all addresses of a contact.",
+                    "security": [
                          {
-                              "name": "Authorization",
-                              "in": "header",
-                              "description": "JWT token for authentication",
-                              "required": true,
-                              "schema": {
-                                   "type": "string"
-                              }
-                         },
-                         {
-                              "name": "contactId",
-                              "in": "path",
-                              "description": "ID of the contact",
-                              "required": true,
-                              "schema": {
-                                   "type": "integer",
-                                   "format": "int64"
-                              }
+                              "cookieAuth": []
                          }
                     ],
                     "responses": {
                          "200": {
-                              "description": "Success response with address data",
+                              "description": "Addresses of the contact",
                               "content": {
                                    "application/json": {
+                                        "schema": {
+                                             "$ref": "#/components/schemas/AddressListResponse"
+                                        },
                                         "example": {
                                              "success": true,
                                              "message": "Addresses retrieved successfully",
                                              "data": [
                                                   {
                                                        "id": 1,
-                                                       "country": "Example country",
-                                                       "city": "Example city",
-                                                       "province": "Example city",
-                                                       "street": "Example street",
-                                                       "postal_code": "53135"
-                                                  },
-                                                  {
-                                                       "id": 2,
-                                                       "country": "Example country",
-                                                       "city": "Example city",
-                                                       "province": "Example city",
-                                                       "street": "Example street",
-                                                       "postal_code": "53135"
-                                                  },
-                                                  {
-                                                       "id": 3,
-                                                       "country": "Example country",
-                                                       "city": "Example city",
-                                                       "province": "Example city",
-                                                       "street": "Example street",
-                                                       "postal_code": "53135"
+                                                       "country": "Indonesia",
+                                                       "city": "Semarang",
+                                                       "province": "Jawa Tengah",
+                                                       "street": "Jl. Pemuda No. 1",
+                                                       "postal_code": "50132"
                                                   }
-                                             ]
-                                        }
-                                   }
-                              }
-                         },
-                         "404": {
-                              "description": "Not Found: Contact not found",
-                              "content": {
-                                   "application/json": {
-                                        "example": {
-                                             "success": false,
-                                             "message": "Contact not found",
-                                             "data": {}
+                                             ],
+                                             "errors": {}
                                         }
                                    }
                               }
                          },
                          "401": {
-                              "description": "Unauthorized: Missing or invalid token",
+                              "description": "Unauthorized: missing, invalid, expired or logged out token",
                               "content": {
                                    "application/json": {
+                                        "schema": {
+                                             "$ref": "#/components/schemas/Error"
+                                        },
                                         "example": {
                                              "success": false,
                                              "message": "Access denied",
+                                             "errors": "Missing or invalid token",
+                                             "data": {}
+                                        }
+                                   }
+                              }
+                         },
+                         "404": {
+                              "description": "Not Found: the contact does not exist or belongs to another user",
+                              "content": {
+                                   "application/json": {
+                                        "schema": {
+                                             "$ref": "#/components/schemas/Error"
+                                        },
+                                        "example": {
+                                             "success": false,
+                                             "message": "Rejected to find a contact",
+                                             "errors": "Contact not found",
                                              "data": {}
                                         }
                                    }
                               }
                          },
                          "500": {
-                              "description": "Internal Server Error",
+                              "description": "Internal server error",
                               "content": {
                                    "application/json": {
+                                        "schema": {
+                                             "$ref": "#/components/schemas/Error"
+                                        },
                                         "example": {
                                              "success": false,
-                                             "message": "Server internal errors",
+                                             "message": "Internal server error",
+                                             "errors": "Internal server error",
                                              "data": {}
                                         }
                                    }
                               }
                          }
-                    }    
+                    }
                }
           },
-
-          "/api/v1/contacts/:contactId/addresses/{addressId}": {
+          "/api/v1/contacts/{contactId}/addresses/{addressId}": {
+               "parameters": [
+                    {
+                         "name": "contactId",
+                         "in": "path",
+                         "required": true,
+                         "description": "Id of a contact owned by the logged in user",
+                         "schema": {
+                              "type": "integer",
+                              "minimum": 1
+                         }
+                    },
+                    {
+                         "name": "addressId",
+                         "in": "path",
+                         "required": true,
+                         "description": "Id of an address of the contact",
+                         "schema": {
+                              "type": "integer",
+                              "minimum": 1
+                         }
+                    }
+               ],
                "get": {
-                    "operationId": "getAddressById",
-                    "tags": ["Address Management"],
-                    "summary": "Get address by ID",
-                    "description": "Endpoint to retrieve an address by its ID",
-                    "parameters": [
+                    "tags": [
+                         "Address Management"
+                    ],
+                    "summary": "Get Address",
+                    "description": "Get an address of a contact by its id.",
+                    "security": [
                          {
-                              "name": "Authorization",
-                              "in": "header",
-                              "description": "JWT token for authentication",
-                              "required": true,
-                              "schema": {
-                                   "type": "string"
-                              }
-                         },
-                         {
-                              "name": "contactId",
-                              "in": "path",
-                              "description": "ID of the contact",
-                              "required": true,
-                              "schema": {
-                                   "type": "integer",
-                                   "format": "int64"
-                              }
-                         },
-                         {
-                              "name": "addressId",
-                              "in": "path",
-                              "description": "ID of the address",
-                              "required": true,
-                              "schema": {
-                                   "type": "integer",
-                                   "format": "int64"
-                              }
+                              "cookieAuth": []
                          }
                     ],
                     "responses": {
                          "200": {
-                              "description": "Success response with address data",
+                              "description": "Address found",
                               "content": {
                                    "application/json": {
+                                        "schema": {
+                                             "$ref": "#/components/schemas/AddressResponse"
+                                        },
                                         "example": {
                                              "success": true,
                                              "message": "Address retrieved successfully",
                                              "data": {
                                                   "id": 1,
-                                                  "country": "Example country",
-                                                  "city": "Example city",
-                                                  "province": "Example province",
-                                                  "street": "Example street",
-                                                  "postal_code": "53135"
-                                             }
+                                                  "country": "Indonesia",
+                                                  "city": "Semarang",
+                                                  "province": "Jawa Tengah",
+                                                  "street": "Jl. Pemuda No. 1",
+                                                  "postal_code": "50132"
+                                             },
+                                             "errors": {}
                                         }
                                    }
                               }
                          },
                          "401": {
-                              "description": "Unauthorized: Missing or invalid token",
+                              "description": "Unauthorized: missing, invalid, expired or logged out token",
                               "content": {
                                    "application/json": {
+                                        "schema": {
+                                             "$ref": "#/components/schemas/Error"
+                                        },
                                         "example": {
                                              "success": false,
                                              "message": "Access denied",
+                                             "errors": "Missing or invalid token",
                                              "data": {}
                                         }
                                    }
                               }
                          },
                          "404": {
-                              "description": "Not Found: Address not found",
+                              "description": "Not Found: the contact or the address does not exist",
                               "content": {
                                    "application/json": {
-                                        "example": {
-                                             "success": false,
-                                             "message": "Address not found",
-                                             "data": {}
+                                        "schema": {
+                                             "$ref": "#/components/schemas/Error"
+                                        },
+                                        "examples": {
+                                             "contact": {
+                                                  "summary": "Contact not found",
+                                                  "value": {
+                                                       "success": false,
+                                                       "message": "Rejected to find a contact",
+                                                       "errors": "Contact not found",
+                                                       "data": {}
+                                                  }
+                                             },
+                                             "address": {
+                                                  "summary": "Address not found",
+                                                  "value": {
+                                                       "success": false,
+                                                       "message": "Rejected to find an address",
+                                                       "errors": "Address not found",
+                                                       "data": {}
+                                                  }
+                                             }
                                         }
                                    }
                               }
                          },
                          "500": {
-                              "description": "Internal Server Error",
+                              "description": "Internal server error",
                               "content": {
                                    "application/json": {
+                                        "schema": {
+                                             "$ref": "#/components/schemas/Error"
+                                        },
                                         "example": {
                                              "success": false,
-                                             "message": "Server internal errors",
+                                             "message": "Internal server error",
+                                             "errors": "Internal server error",
                                              "data": {}
                                         }
                                    }
@@ -381,176 +366,133 @@
                          }
                     }
                },
-
                "put": {
-                    "operationId": "updateAddressById",
-                    "tags": ["Address Management"],
-                    "summary": "Update address by ID",
-                    "description": "Endpoint to update an address by its ID",
-                    "parameters": [
+                    "tags": [
+                         "Address Management"
+                    ],
+                    "summary": "Update Address",
+                    "description": "Update an address. country is required; optional fields that are left out keep their current value.",
+                    "security": [
                          {
-                              "name": "Authorization",
-                              "in": "header",
-                              "description": "JWT token for authentication",
-                              "required": true,
-                              "schema": {
-                                   "type": "string"
-                              }
-                         },
-                         {
-                              "name": "contactId",
-                              "in": "path",
-                              "description": "ID of the contact",
-                              "required": true,
-                              "schema": {
-                                   "type": "integer",
-                                   "format": "int64"
-                              }
-                         },
-                         {
-                              "name": "addressId",
-                              "in": "path",
-                              "description": "ID of the address",
-                              "required": true,
-                              "schema": {
-                                   "type": "integer",
-                                   "format": "int64"
-                              }
+                              "cookieAuth": []
                          }
                     ],
                     "requestBody": {
+                         "required": true,
                          "content": {
                               "application/json": {
                                    "schema": {
-                                        "type": "object",
-                                        "properties": {
-                                             "country": {
-                                                  "required": true,
-                                                  "type": "string",
-                                                  "maximum": 100,
-                                                  "minimum": 5
-                                             },
-                                             "city": {
-                                                  "required": false,
-                                                  "type": "string",
-                                                  "maximum": 100,
-                                                  "minimum": 5
-                                             },
-                                             "province": {
-                                                  "required": false,
-                                                  "type": "string",
-                                                  "maximum": 100,
-                                                  "minimum": 5
-                                             },
-                                             "street": {
-                                                  "required": false,
-                                                  "type": "string",
-                                                  "maximum": 100,
-                                                  "minimum": 5
-                                             },
-                                             "postal_code": {
-                                                  "required": false,
-                                                  "type": "string",
-                                                  "maxItems": 100,
-                                                  "minimum": 5
-                                             }
-                                        }
+                                        "$ref": "#/components/schemas/AddressUpdateRequest"
                                    },
                                    "example": {
-                                        "country": "Example a new country",
-                                        "city": "Example a new city",
-                                        "province": "Example a new province",
-                                        "street": "Example a new street",
-                                        "postal_code": "53135"
+                                        "country": "Indonesia",
+                                        "city": "Pati"
                                    }
                               }
                          }
                     },
                     "responses": {
                          "200": {
-                              "description": "Success response with updated address data",
+                              "description": "Address updated",
                               "content": {
                                    "application/json": {
+                                        "schema": {
+                                             "$ref": "#/components/schemas/AddressResponse"
+                                        },
                                         "example": {
                                              "success": true,
                                              "message": "Address updated successfully",
                                              "data": {
                                                   "id": 1,
-                                                  "country": "Example a new country",
-                                                  "city": "Example a new city",
-                                                  "province": "Example a new province",
-                                                  "street": "Example a new street",
-                                                  "postal_code": "53135"
-                                             }
+                                                  "country": "Indonesia",
+                                                  "city": "Pati",
+                                                  "province": "Jawa Tengah",
+                                                  "street": "Jl. Pemuda No. 1",
+                                                  "postal_code": "50132"
+                                             },
+                                             "errors": {}
                                         }
                                    }
                               }
                          },
                          "400": {
-                              "description": "Bad Request: Validation Failed",
+                              "description": "Bad Request: validation failed",
                               "content": {
                                    "application/json": {
+                                        "schema": {
+                                             "$ref": "#/components/schemas/Error"
+                                        },
                                         "example": {
                                              "success": false,
                                              "message": "Validation failed. Please check your input.",
-                                             "data": {},
                                              "errors": [
                                                   {
                                                        "path": "country",
-                                                       "message": "String must contain at least 5 character"
-                                                  },
-                                                  {
-                                                       "path": "city",
-                                                       "message": "String must contain at least 5 character"
-                                                  },
-                                                  {
-                                                       "path": "province",
-                                                       "message": "String must contain at least 5 character"
-                                                  },
-                                                  {
-                                                       "path": "street",
-                                                       "message": "String must contain at least 5 character"
-                                                  },
-                                                  {
-                                                       "path": "postal_code",
-                                                       "message": "String must contain at least 5 character"
+                                                       "message": "Required"
                                                   }
-                                             ]
-                                        }
-                                   }
-                              }
-                         },
-                         "404": {
-                              "description": "Not Found: Address not found",
-                              "content": {
-                                   "application/json": {
-                                        "example": {
-                                             "success": false,
-                                             "message": "Address not found",
+                                             ],
                                              "data": {}
                                         }
                                    }
                               }
                          },
                          "401": {
-                              "description": "Unauthorized: Missing or invalid token",
+                              "description": "Unauthorized: missing, invalid, expired or logged out token",
                               "content": {
                                    "application/json": {
+                                        "schema": {
+                                             "$ref": "#/components/schemas/Error"
+                                        },
                                         "example": {
                                              "success": false,
                                              "message": "Access denied",
+                                             "errors": "Missing or invalid token",
                                              "data": {}
                                         }
                                    }
                               }
                          },
-                         "500": {
-                              "description": "Internal Server Error",
+                         "404": {
+                              "description": "Not Found: the contact or the address does not exist",
                               "content": {
                                    "application/json": {
+                                        "schema": {
+                                             "$ref": "#/components/schemas/Error"
+                                        },
+                                        "examples": {
+                                             "contact": {
+                                                  "summary": "Contact not found",
+                                                  "value": {
+                                                       "success": false,
+                                                       "message": "Rejected to find a contact",
+                                                       "errors": "Contact not found",
+                                                       "data": {}
+                                                  }
+                                             },
+                                             "address": {
+                                                  "summary": "Address not found",
+                                                  "value": {
+                                                       "success": false,
+                                                       "message": "Rejected to find an address",
+                                                       "errors": "Address not found",
+                                                       "data": {}
+                                                  }
+                                             }
+                                        }
+                                   }
+                              }
+                         },
+                         "500": {
+                              "description": "Internal server error",
+                              "content": {
+                                   "application/json": {
+                                        "schema": {
+                                             "$ref": "#/components/schemas/Error"
+                                        },
                                         "example": {
                                              "success": false,
-                                             "message": "Server internal errors",
+                                             "message": "Internal server error",
+                                             "errors": "Internal server error",
                                              "data": {}
                                         }
                                    }
@@ -558,93 +500,344 @@
                          }
                     }
                },
-
                "delete": {
-                    "operationId": "removeAddressById",
-                    "tags": ["Address Management"],
-                    "summary": "Remove address by ID",
-                    "description": "Endpoint to remove an address by its ID",
-                    "parameters": [
+                    "tags": [
+                         "Address Management"
+                    ],
+                    "summary": "Delete Address",
+                    "description": "Delete an address of a contact.",
+                    "security": [
                          {
-                              "name": "Authorization",
-                              "in": "header",
-                              "description": "JWT token for authentication",
-                              "required": true,
-                              "schema": {
-                                   "type": "string"
-                              }
-                         },
-                         {
-                              "name": "contactId",
-                              "in": "path",
-                              "description": "ID of the contact",
-                              "required": true,
-                              "schema": {
-                                   "type": "integer",
-                                   "format": "int64"
-                              }
-                         },
-                         {
-                              "name": "addressId",
-                              "in": "path",
-                              "description": "ID of the address",
-                              "required": true,
-                              "schema": {
-                                   "type": "integer",
-                                   "format": "int64"
-                              }
+                              "cookieAuth": []
                          }
                     ],
                     "responses": {
                          "200": {
-                              "description": "Success response with removed address data",
+                              "description": "Address deleted",
                               "content": {
                                    "application/json": {
+                                        "schema": {
+                                             "$ref": "#/components/schemas/OkResponse"
+                                        },
                                         "example": {
                                              "success": true,
                                              "message": "Address removed successfully",
-                                             "data": "OK"
-                                        }
-                                   }
-                              }
-                         },
-                         "404": {
-                              "description": "Not Found: Address not found",
-                              "content": {
-                                   "application/json": {
-                                        "example": {
-                                             "success": false,
-                                             "message": "Address not found",
-                                             "data": {}
+                                             "data": "OK",
+                                             "errors": {}
                                         }
                                    }
                               }
                          },
                          "401": {
-                              "description": "Unauthorized: Missing or invalid token",
+                              "description": "Unauthorized: missing, invalid, expired or logged out token",
                               "content": {
                                    "application/json": {
+                                        "schema": {
+                                             "$ref": "#/components/schemas/Error"
+                                        },
                                         "example": {
                                              "success": false,
                                              "message": "Access denied",
+                                             "errors": "Missing or invalid token",
                                              "data": {}
                                         }
                                    }
                               }
                          },
-                         "500": {
-                              "description": "Internal Server Error",
+                         "404": {
+                              "description": "Not Found: the contact or the address does not exist",
                               "content": {
                                    "application/json": {
+                                        "schema": {
+                                             "$ref": "#/components/schemas/Error"
+                                        },
+                                        "examples": {
+                                             "contact": {
+                                                  "summary": "Contact not found",
+                                                  "value": {
+                                                       "success": false,
+                                                       "message": "Rejected to find a contact",
+                                                       "errors": "Contact not found",
+                                                       "data": {}
+                                                  }
+                                             },
+                                             "address": {
+                                                  "summary": "Address not found",
+                                                  "value": {
+                                                       "success": false,
+                                                       "message": "Rejected to find an address",
+                                                       "errors": "Address not found",
+                                                       "data": {}
+                                                  }
+                                             }
+                                        }
+                                   }
+                              }
+                         },
+                         "500": {
+                              "description": "Internal server error",
+                              "content": {
+                                   "application/json": {
+                                        "schema": {
+                                             "$ref": "#/components/schemas/Error"
+                                        },
                                         "example": {
                                              "success": false,
-                                             "message": "Server internal errors",
+                                             "message": "Internal server error",
+                                             "errors": "Internal server error",
                                              "data": {}
                                         }
                                    }
                               }
                          }
-                    }                   
+                    }
+               }
+          }
+     },
+     "components": {
+          "securitySchemes": {
+               "cookieAuth": {
+                    "type": "apiKey",
+                    "in": "cookie",
+                    "name": "login",
+                    "description": "JWT set as an httpOnly cookie by POST /api/v1/users/login. Expires after EXPIRES_IN, or right away on logout."
+               }
+          },
+          "schemas": {
+               "Error": {
+                    "type": "object",
+                    "description": "Every non 2xx response. errors is a string for domain errors and a list of field issues for validation errors.",
+                    "required": [
+                         "success",
+                         "message",
+                         "data",
+                         "errors"
+                    ],
+                    "properties": {
+                         "success": {
+                              "type": "boolean",
+                              "example": false
+                         },
+                         "message": {
+                              "type": "string"
+                         },
+                         "data": {
+                              "type": "object",
+                              "description": "Always an empty object on errors"
+                         },
+                         "errors": {
+                              "oneOf": [
+                                   {
+                                        "type": "string"
+                                   },
+                                   {
+                                        "type": "array",
+                                        "items": {
+                                             "$ref": "#/components/schemas/FieldIssue"
+                                        }
+                                   }
+                              ]
+                         }
+                    }
+               },
+               "FieldIssue": {
+                    "type": "object",
+                    "required": [
+                         "path",
+                         "message"
+                    ],
+                    "properties": {
+                         "path": {
+                              "type": "string"
+                         },
+                         "message": {
+                              "type": "string"
+                         }
+                    }
+               },
+               "AddressCreateRequest": {
+                    "type": "object",
+                    "required": [
+                         "country"
+                    ],
+                    "properties": {
+                         "country": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 100
+                         },
+                         "city": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 100
+                         },
+                         "province": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 100
+                         },
+                         "street": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 200
+                         },
+                         "postal_code": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 10
+                         }
+                    }
+               },
+               "AddressUpdateRequest": {
+                    "type": "object",
+                    "required": [
+                         "country"
+                    ],
+                    "description": "Optional fields that are left out keep their current value.",
+                    "properties": {
+                         "country": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 100
+                         },
+                         "city": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 100
+                         },
+                         "province": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 100
+                         },
+                         "street": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 200
+                         },
+                         "postal_code": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 10
+                         }
+                    }
+               },
+               "Address": {
+                    "type": "object",
+                    "required": [
+                         "id",
+                         "country"
+                    ],
+                    "description": "Empty optional fields are left out",
+                    "properties": {
+                         "id": {
+                              "type": "integer"
+                         },
+                         "country": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 100
+                         },
+                         "city": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 100
+                         },
+                         "province": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 100
+                         },
+                         "street": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 200
+                         },
+                         "postal_code": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 10
+                         }
+                    }
+               },
+               "AddressResponse": {
+                    "type": "object",
+                    "description": "Success response with the address",
+                    "required": [
+                         "success",
+                         "message",
+                         "data",
+                         "errors"
+                    ],
+                    "properties": {
+                         "success": {
+                              "type": "boolean"
+                         },
+                         "message": {
+                              "type": "string"
+                         },
+                         "data": {
+                              "$ref": "#/components/schemas/Address"
+                         },
+                         "errors": {
+                              "type": "object",
+                              "description": "Always an empty object on success"
+                         }
+                    }
+               },
+               "AddressListResponse": {
+                    "type": "object",
+                    "description": "Success response with all addresses of the contact",
+                    "required": [
+                         "success",
+                         "message",
+                         "data",
+                         "errors"
+                    ],
+                    "properties": {
+                         "success": {
+                              "type": "boolean"
+                         },
+                         "message": {
+                              "type": "string"
+                         },
+                         "data": {
+                              "type": "array",
+                              "items": {
+                                   "$ref": "#/components/schemas/Address"
+                              }
+                         },
+                         "errors": {
+                              "type": "object",
+                              "description": "Always an empty object on success"
+                         }
+                    }
+               },
+               "OkResponse": {
+                    "type": "object",
+                    "description": "Success response with \"OK\" as data",
+                    "required": [
+                         "success",
+                         "message",
+                         "data",
+                         "errors"
+                    ],
+                    "properties": {
+                         "success": {
+                              "type": "boolean"
+                         },
+                         "message": {
+                              "type": "string"
+                         },
+                         "data": {
+                              "type": "string",
+                              "example": "OK"
+                         },
+                         "errors": {
+                              "type": "object",
+                              "description": "Always an empty object on success"
+                         }
+                    }
                }
           }
      }

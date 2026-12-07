@@ -1,8 +1,9 @@
 {
-     "openapi":"3.0.2",
+     "openapi": "3.0.3",
      "info": {
-          "version":"1.0",
-          "title":"Contact Management System RESTful API",
+          "title": "Contact Management System RESTful API - User",
+          "description": "Registration, cookie-based JWT authentication and profile management.",
+          "version": "1.0",
           "contact": {
                "name": "Muhammad Zaini Gunanda",
                "email": "muhammadzainigunanda@gmail.com"
@@ -10,43 +11,27 @@
      },
      "servers": [
           {
-               "url":"http://localhost:3000/v1"
+               "url": "http://localhost:3000",
+               "description": "Local server (docker compose or npm run start)"
           }
      ],
      "paths": {
           "/api/v1/users/register": {
-               "post" : {
-                    "tags": ["User Management"],
-                    "summary": "User Registration",
-                    "description": "Endpoint to register new users with username, email, and password",
+               "post": {
+                    "tags": [
+                         "User Management"
+                    ],
+                    "summary": "Register",
+                    "description": "Register a new user.",
                     "requestBody": {
+                         "required": true,
                          "content": {
                               "application/json": {
                                    "schema": {
-                                        "type" : "object",
-                                        "properties": {
-                                             "username":{
-                                                  "required": true,
-                                                  "type": "string",
-                                                  "maximum": 100,
-                                                  "minimum": 5
-                                             },
-                                             "name":{
-                                                  "required": true,
-                                                  "type": "string",
-                                                  "maximum": 100,
-                                                  "minimum": 5
-                                             },
-                                             "password":{
-                                                  "required": true,
-                                                  "type": "string",
-                                                  "maximum": 100,
-                                                  "minimum": 5
-                                             }
-                                        }
+                                        "$ref": "#/components/schemas/UserRegisterRequest"
                                    },
                                    "example": {
-                                        "username": "exampleusername",
+                                        "username": "exampleuser",
                                         "name": "Example Name",
                                         "password": "ExamplePassword"
                                    }
@@ -55,64 +40,80 @@
                     },
                     "responses": {
                          "200": {
-                              "description": "Success response with user data",
+                              "description": "User registered",
                               "content": {
                                    "application/json": {
+                                        "schema": {
+                                             "$ref": "#/components/schemas/UserResponse"
+                                        },
                                         "example": {
                                              "success": true,
                                              "message": "Register successfully",
                                              "data": {
-                                                  "username": "exampleusername",
+                                                  "username": "exampleuser",
                                                   "name": "Example Name"
-                                             }
+                                             },
+                                             "errors": {}
                                         }
                                    }
                               }
                          },
                          "400": {
-                              "description": "Bad Request: Validation Failed",
+                              "description": "Bad Request: validation failed",
                               "content": {
                                    "application/json": {
+                                        "schema": {
+                                             "$ref": "#/components/schemas/Error"
+                                        },
                                         "example": {
                                              "success": false,
                                              "message": "Validation failed. Please check your input.",
                                              "errors": [
                                                   {
                                                        "path": "username",
-                                                       "message": "String must contain at least 5 character"
+                                                       "message": "String must contain at least 5 character(s)"
                                                   },
                                                   {
-                                                       "path": "email",
-                                                       "message": "Invalid input must end with '.com'"
+                                                       "path": "name",
+                                                       "message": "String must contain at least 5 character(s)"
                                                   },
                                                   {
                                                        "path": "password",
-                                                       "message": "String must contain at least 5 character"
+                                                       "message": "Invalid"
                                                   }
-                                             ]
+                                             ],
+                                             "data": {}
                                         }
                                    }
                               }
                          },
-                         "401": {
-                              "description": "Bad Request: Conflict User Already Exists",
+                         "409": {
+                              "description": "Conflict: username already exists",
                               "content": {
                                    "application/json": {
+                                        "schema": {
+                                             "$ref": "#/components/schemas/Error"
+                                        },
                                         "example": {
                                              "success": false,
-                                             "message": "User already exists",
+                                             "message": "Rejected to register a user",
+                                             "errors": "User already exists",
                                              "data": {}
                                         }
                                    }
                               }
                          },
                          "500": {
-                              "description": "Internal Server Errors",
+                              "description": "Internal server error",
                               "content": {
-                                   "application/json":{
+                                   "application/json": {
+                                        "schema": {
+                                             "$ref": "#/components/schemas/Error"
+                                        },
                                         "example": {
                                              "success": false,
-                                             "message": "Internal server errors",
+                                             "message": "Internal server error",
+                                             "errors": "Internal server error",
                                              "data": {}
                                         }
                                    }
@@ -121,35 +122,22 @@
                     }
                }
           },
-
-
           "/api/v1/users/login": {
                "post": {
-                    "tags": ["User Management"],
-                    "summary": "User Login",
-                    "description": "Endpoint for Authentication of logged-in users",
-                    "requestBody" : {
+                    "tags": [
+                         "User Management"
+                    ],
+                    "summary": "Login",
+                    "description": "Authenticate a user and set the JWT in the login cookie.",
+                    "requestBody": {
+                         "required": true,
                          "content": {
                               "application/json": {
                                    "schema": {
-                                        "type": "object",
-                                        "properties": {
-                                             "username": {
-                                                  "type": "string",
-                                                  "minimum": 5,
-                                                  "maximum": 100,
-                                                  "required": [true]
-                                             },
-                                             "password": {
-                                                  "type": "string",
-                                                  "minimum": 5,
-                                                  "maximum": 100,
-                                                  "required": [true]
-                                             }
-                                        }
+                                        "$ref": "#/components/schemas/UserLoginRequest"
                                    },
                                    "example": {
-                                        "username": "exampleusername",
+                                        "username": "exampleuser",
                                         "password": "ExamplePassword"
                                    }
                               }
@@ -157,131 +145,172 @@
                     },
                     "responses": {
                          "200": {
-                              "description": "Successful login user",
-                              "headers": {
-                                   "Set-Cookie": {
-                                        "description": "JWT token for Authentication",
-                                        "schema": {
-                                             "type": "string"
-                                        },
-                                        "example": "Login <JWT Token Here>; Path=/; HttpOnly; SameSite=Strict"
-                                   }
-                              },
+                              "description": "User logged in",
                               "content": {
-                                   "application/json":{
+                                   "application/json": {
+                                        "schema": {
+                                             "$ref": "#/components/schemas/UserResponse"
+                                        },
                                         "example": {
                                              "success": true,
                                              "message": "User logged in successfully",
                                              "data": {
-                                                  "username" : "exampleusername",
+                                                  "username": "exampleuser",
                                                   "name": "Example Name"
-                                             }
+                                             },
+                                             "errors": {}
                                         }
+                                   }
+                              },
+                              "headers": {
+                                   "Set-Cookie": {
+                                        "description": "JWT for authentication (httpOnly, Secure, SameSite=Strict)",
+                                        "schema": {
+                                             "type": "string"
+                                        },
+                                        "example": "login=<JWT>; Path=/; HttpOnly; Secure; SameSite=Strict"
                                    }
                               }
                          },
                          "400": {
-                              "description": "Bad request: Validation Failed",
+                              "description": "Bad Request: validation failed",
                               "content": {
                                    "application/json": {
+                                        "schema": {
+                                             "$ref": "#/components/schemas/Error"
+                                        },
                                         "example": {
                                              "success": false,
                                              "message": "Validation failed. Please check your input.",
                                              "errors": [
                                                   {
                                                        "path": "username",
-                                                       "message": "String must contain at least 5 character"
+                                                       "message": "String must contain at least 5 character(s)"
                                                   },
                                                   {
                                                        "path": "password",
-                                                       "message": "String must contain at lesat 5 character"
+                                                       "message": "String must contain at least 5 character(s)"
+                                                  },
+                                                  {
+                                                       "path": "password",
+                                                       "message": "Invalid"
                                                   }
-                                             ]
+                                             ],
+                                             "data": {}
                                         }
                                    }
                               }
                          },
                          "401": {
-                              "description": "Bad request: Username or passwrod is wrong",
+                              "description": "Unauthorized: username or password is wrong",
                               "content": {
                                    "application/json": {
+                                        "schema": {
+                                             "$ref": "#/components/schemas/Error"
+                                        },
                                         "example": {
                                              "success": false,
-                                             "message": "Username or password is wrong",
+                                             "message": "Rejected to login a user",
+                                             "errors": "Username or password is wrong",
                                              "data": {}
                                         }
                                    }
                               }
                          },
                          "500": {
-                              "description": "Internal Server Errors",
+                              "description": "Internal server error",
                               "content": {
                                    "application/json": {
+                                        "schema": {
+                                             "$ref": "#/components/schemas/Error"
+                                        },
                                         "example": {
                                              "success": false,
-                                             "message": "Server internal errors",
+                                             "message": "Internal server error",
+                                             "errors": "Internal server error",
                                              "data": {}
                                         }
                                    }
                               }
                          }
-
                     }
                }
           },
-
-
           "/api/v1/users/me": {
                "get": {
-                    "tags": ["User Management"],
-                    "summary": "User profile",
-                    "description": "Endpoint to retrieve the profile of the currently logged-in user.",
-                    "parameters": [
+                    "tags": [
+                         "User Management"
+                    ],
+                    "summary": "Get Profile",
+                    "description": "Get the profile of the logged in user.",
+                    "security": [
                          {
-                              "name": "Authorization",
-                              "in": "header",
-                              "description": "JWT token for Authentication",
-                              "required": true,
-                              "schema": {
-                                   "type": "string"
-                              }
+                              "cookieAuth": []
                          }
                     ],
                     "responses": {
                          "200": {
-                              "description": "Successful Get profile",
+                              "description": "User profile",
                               "content": {
                                    "application/json": {
+                                        "schema": {
+                                             "$ref": "#/components/schemas/UserResponse"
+                                        },
                                         "example": {
                                              "success": true,
                                              "message": "User data retrieved successfully",
                                              "data": {
-                                                  "username": "exampleusername",
+                                                  "username": "exampleuser",
                                                   "name": "Example Name"
-                                             }
+                                             },
+                                             "errors": {}
                                         }
                                    }
                               }
                          },
                          "401": {
-                              "description": "Unauthorized: Missing or invalid token",
+                              "description": "Unauthorized: missing, invalid, expired or logged out token",
                               "content": {
                                    "application/json": {
+                                        "schema": {
+                                             "$ref": "#/components/schemas/Error"
+                                        },
                                         "example": {
                                              "success": false,
                                              "message": "Access denied",
+                                             "errors": "Missing or invalid token",
+                                             "data": {}
+                                        }
+                                   }
+                              }
+                         },
+                         "404": {
+                              "description": "Not Found: the user in the token no longer exists",
+                              "content": {
+                                   "application/json": {
+                                        "schema": {
+                                             "$ref": "#/components/schemas/Error"
+                                        },
+                                        "example": {
+                                             "success": false,
+                                             "message": "Rejected to get a user",
+                                             "errors": "User not found",
                                              "data": {}
                                         }
                                    }
                               }
                          },
                          "500": {
-                              "description": "Internal Server Errors",
+                              "description": "Internal server error",
                               "content": {
                                    "application/json": {
+                                        "schema": {
+                                             "$ref": "#/components/schemas/Error"
+                                        },
                                         "example": {
                                              "success": false,
-                                             "message": "Server internal errors",
+                                             "message": "Internal server error",
+                                             "errors": "Internal server error",
                                              "data": {}
                                         }
                                    }
@@ -290,107 +319,145 @@
                     }
                }
           },
-
-
-          "/api/v1/users/update":{
+          "/api/v1/users/update": {
                "patch": {
-                    "tags": ["User Management"],
-                    "summary": "Update User Profile",
-                    "description": "Endpoint to update user profile data.",
-                    "parameters": [
+                    "tags": [
+                         "User Management"
+                    ],
+                    "summary": "Update Profile",
+                    "description": "Update the name and/or password of the logged in user. Changing the password requires the current password in old_password.",
+                    "security": [
                          {
-                              "name": "Authorization",
-                              "in": "header",
-                              "description": "JWT token for Authentication",
-                              "required": true,
-                              "schema": {
-                                   "type": "string"
-                              }
+                              "cookieAuth": []
                          }
                     ],
-                    "requestBody" : {
+                    "requestBody": {
+                         "required": true,
                          "content": {
                               "application/json": {
                                    "schema": {
-                                        "type": "object",
-                                        "properties": {
-                                             "username": {
-                                                  "type": "string",
-                                                  "minimum": 5,
-                                                  "maximum": 100,
-                                                  "required": false
-                                             },
-                                             "password": {
-                                                  "type": "string",
-                                                  "minimum": 5,
-                                                  "maximum": 100,
-                                                  "required": false
-                                             }
-                                        }
+                                        "$ref": "#/components/schemas/UserUpdateRequest"
                                    },
                                    "example": {
-                                        "name": "example of a new name",
-                                        "password": "Example of a new password"
+                                        "name": "New Name",
+                                        "password": "NewPassword",
+                                        "old_password": "ExamplePassword"
                                    }
                               }
                          }
                     },
                     "responses": {
                          "200": {
-                              "description": "Successful updating profile",
+                              "description": "User updated",
                               "content": {
                                    "application/json": {
+                                        "schema": {
+                                             "$ref": "#/components/schemas/UserResponse"
+                                        },
                                         "example": {
                                              "success": true,
                                              "message": "User data updated successfully",
                                              "data": {
-                                                  "username": "example usernam",
-                                                  "name": "Example of a new name"
+                                                  "username": "exampleuser",
+                                                  "name": "New Name"
+                                             },
+                                             "errors": {}
+                                        }
+                                   }
+                              }
+                         },
+                         "400": {
+                              "description": "Bad Request: validation failed, or old_password is wrong",
+                              "content": {
+                                   "application/json": {
+                                        "schema": {
+                                             "$ref": "#/components/schemas/Error"
+                                        },
+                                        "examples": {
+                                             "validation": {
+                                                  "summary": "Validation failed",
+                                                  "value": {
+                                                       "success": false,
+                                                       "message": "Validation failed. Please check your input.",
+                                                       "errors": [
+                                                            {
+                                                                 "path": "name",
+                                                                 "message": "String must contain at least 5 character(s)"
+                                                            }
+                                                       ],
+                                                       "data": {}
+                                                  }
+                                             },
+                                             "missingOldPassword": {
+                                                  "summary": "password sent without old_password",
+                                                  "value": {
+                                                       "success": false,
+                                                       "message": "Validation failed. Please check your input.",
+                                                       "errors": [
+                                                            {
+                                                                 "path": "old_password",
+                                                                 "message": "Old password is required to change the password"
+                                                            }
+                                                       ],
+                                                       "data": {}
+                                                  }
+                                             },
+                                             "wrongOldPassword": {
+                                                  "summary": "old_password is wrong",
+                                                  "value": {
+                                                       "success": false,
+                                                       "message": "Rejected to update a user",
+                                                       "errors": "Old password is wrong",
+                                                       "data": {}
+                                                  }
                                              }
                                         }
                                    }
                               }
                          },
                          "401": {
-                              "description": "Unauthorized: Missing or invalid token",
+                              "description": "Unauthorized: missing, invalid, expired or logged out token",
                               "content": {
                                    "application/json": {
+                                        "schema": {
+                                             "$ref": "#/components/schemas/Error"
+                                        },
                                         "example": {
                                              "success": false,
                                              "message": "Access denied",
+                                             "errors": "Missing or invalid token",
                                              "data": {}
                                         }
                                    }
                               }
                          },
-                         "400": {
-                              "description": "Bad Request: Validation failed",
+                         "404": {
+                              "description": "Not Found: the user in the token no longer exists",
                               "content": {
                                    "application/json": {
+                                        "schema": {
+                                             "$ref": "#/components/schemas/Error"
+                                        },
                                         "example": {
                                              "success": false,
-                                             "message": "Validation failed. Please check your input.",
-                                             "errors": [
-                                                  {
-                                                       "path": "username",
-                                                       "message": "String must contain at least 5 character"
-                                                  },
-                                                  {
-                                                       "path": "password",
-                                                       "message": "String must contain at least 5 character"
-                                                  }
-                                             ]
+                                             "message": "Rejected to get a user",
+                                             "errors": "User not found",
+                                             "data": {}
                                         }
                                    }
                               }
                          },
                          "500": {
-                              "description": "Internal Server Errors",
+                              "description": "Internal server error",
                               "content": {
                                    "application/json": {
+                                        "schema": {
+                                             "$ref": "#/components/schemas/Error"
+                                        },
                                         "example": {
                                              "success": false,
-                                             "message": "Internal server errors",
+                                             "message": "Internal server error",
+                                             "errors": "Internal server error",
                                              "data": {}
                                         }
                                    }
@@ -399,60 +466,276 @@
                     }
                }
           },
-
-
           "/api/v1/users/logout": {
-               "delete":{
-                    "tags": ["User Management"],
-                    "summary": "User Logout",
-                    "description": "Endpoint to log out the currently logged in user.",
-                    "parameters": [
+               "delete": {
+                    "tags": [
+                         "User Management"
+                    ],
+                    "summary": "Logout",
+                    "description": "Clear the login cookie and revoke the token, so it can no longer be used even if it was copied.",
+                    "security": [
                          {
-                              "name": "Authorization",
-                              "in": "header",
-                              "description": "JWT token for Authentication",
-                              "required": true,
-                              "schema": {
-                                   "type": "string"
-                              }
+                              "cookieAuth": []
                          }
                     ],
                     "responses": {
                          "200": {
-                              "description": "Successful logout user",
+                              "description": "User logged out",
                               "content": {
                                    "application/json": {
+                                        "schema": {
+                                             "$ref": "#/components/schemas/OkResponse"
+                                        },
                                         "example": {
                                              "success": true,
                                              "message": "User logged out successfully",
-                                             "data": "OK"
+                                             "data": "OK",
+                                             "errors": {}
                                         }
+                                   }
+                              },
+                              "headers": {
+                                   "Set-Cookie": {
+                                        "description": "Clears the login cookie",
+                                        "schema": {
+                                             "type": "string"
+                                        },
+                                        "example": "login=; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT"
                                    }
                               }
                          },
                          "401": {
-                              "description": "Unauthorized: Missing or invalid token",
+                              "description": "Unauthorized: missing, invalid, expired or logged out token",
                               "content": {
                                    "application/json": {
+                                        "schema": {
+                                             "$ref": "#/components/schemas/Error"
+                                        },
                                         "example": {
                                              "success": false,
                                              "message": "Access denied",
+                                             "errors": "Missing or invalid token",
                                              "data": {}
                                         }
                                    }
                               }
                          },
                          "500": {
-                              "description": "Internal Server Errors",
+                              "description": "Internal server error",
                               "content": {
                                    "application/json": {
+                                        "schema": {
+                                             "$ref": "#/components/schemas/Error"
+                                        },
                                         "example": {
                                              "success": false,
-                                             "message": "Internal server errors",
+                                             "message": "Internal server error",
+                                             "errors": "Internal server error",
                                              "data": {}
                                         }
                                    }
                               }
+                         }
+                    }
+               }
+          }
+     },
+     "components": {
+          "securitySchemes": {
+               "cookieAuth": {
+                    "type": "apiKey",
+                    "in": "cookie",
+                    "name": "login",
+                    "description": "JWT set as an httpOnly cookie by POST /api/v1/users/login. Expires after EXPIRES_IN, or right away on logout."
+               }
+          },
+          "schemas": {
+               "Error": {
+                    "type": "object",
+                    "description": "Every non 2xx response. errors is a string for domain errors and a list of field issues for validation errors.",
+                    "required": [
+                         "success",
+                         "message",
+                         "data",
+                         "errors"
+                    ],
+                    "properties": {
+                         "success": {
+                              "type": "boolean",
+                              "example": false
+                         },
+                         "message": {
+                              "type": "string"
+                         },
+                         "data": {
+                              "type": "object",
+                              "description": "Always an empty object on errors"
+                         },
+                         "errors": {
+                              "oneOf": [
+                                   {
+                                        "type": "string"
+                                   },
+                                   {
+                                        "type": "array",
+                                        "items": {
+                                             "$ref": "#/components/schemas/FieldIssue"
+                                        }
+                                   }
+                              ]
+                         }
+                    }
+               },
+               "FieldIssue": {
+                    "type": "object",
+                    "required": [
+                         "path",
+                         "message"
+                    ],
+                    "properties": {
+                         "path": {
+                              "type": "string"
+                         },
+                         "message": {
+                              "type": "string"
+                         }
+                    }
+               },
+               "UserRegisterRequest": {
+                    "type": "object",
+                    "required": [
+                         "username",
+                         "name",
+                         "password"
+                    ],
+                    "properties": {
+                         "username": {
+                              "type": "string",
+                              "minLength": 5,
+                              "maxLength": 100
+                         },
+                         "name": {
+                              "type": "string",
+                              "minLength": 5,
+                              "maxLength": 100
+                         },
+                         "password": {
+                              "type": "string",
+                              "minLength": 5,
+                              "maxLength": 100,
+                              "pattern": "^[A-Za-z].*$",
+                              "description": "Must start with a letter"
+                         }
+                    }
+               },
+               "UserLoginRequest": {
+                    "type": "object",
+                    "required": [
+                         "username",
+                         "password"
+                    ],
+                    "properties": {
+                         "username": {
+                              "type": "string",
+                              "minLength": 5,
+                              "maxLength": 100
+                         },
+                         "password": {
+                              "type": "string",
+                              "minLength": 5,
+                              "maxLength": 100,
+                              "pattern": "^[A-Za-z].*$",
+                              "description": "Must start with a letter"
+                         }
+                    }
+               },
+               "UserUpdateRequest": {
+                    "type": "object",
+                    "description": "All fields are optional. old_password is required when password is sent.",
+                    "properties": {
+                         "name": {
+                              "type": "string",
+                              "minLength": 5,
+                              "maxLength": 100
+                         },
+                         "password": {
+                              "type": "string",
+                              "minLength": 5,
+                              "maxLength": 100,
+                              "pattern": "^[A-Za-z].*$",
+                              "description": "Must start with a letter"
+                         },
+                         "old_password": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 100,
+                              "description": "Current password, required when changing the password"
+                         }
+                    }
+               },
+               "User": {
+                    "type": "object",
+                    "required": [
+                         "username",
+                         "name"
+                    ],
+                    "properties": {
+                         "username": {
+                              "type": "string"
+                         },
+                         "name": {
+                              "type": "string"
+                         }
+                    }
+               },
+               "UserResponse": {
+                    "type": "object",
+                    "description": "Success response with the user",
+                    "required": [
+                         "success",
+                         "message",
+                         "data",
+                         "errors"
+                    ],
+                    "properties": {
+                         "success": {
+                              "type": "boolean"
+                         },
+                         "message": {
+                              "type": "string"
+                         },
+                         "data": {
+                              "$ref": "#/components/schemas/User"
+                         },
+                         "errors": {
+                              "type": "object",
+                              "description": "Always an empty object on success"
+                         }
+                    }
+               },
+               "OkResponse": {
+                    "type": "object",
+                    "description": "Success response with \"OK\" as data",
+                    "required": [
+                         "success",
+                         "message",
+                         "data",
+                         "errors"
+                    ],
+                    "properties": {
+                         "success": {
+                              "type": "boolean"
+                         },
+                         "message": {
+                              "type": "string"
+                         },
+                         "data": {
+                              "type": "string",
+                              "example": "OK"
+                         },
+                         "errors": {
+                              "type": "object",
+                              "description": "Always an empty object on success"
                          }
                     }
                }
