@@ -3,6 +3,8 @@ import supertest, { Response } from 'supertest';
 import { app, prismaClient } from '../../src/server';
 import bcrypt from 'bcrypt';
 
+export const TEST_PASSWORD: string = "Password123";
+
 export class TestUtil {
 
      static async createUser(username : string = "testt") : Promise<void> {
@@ -10,7 +12,7 @@ export class TestUtil {
           await prismaClient.user.create({
                data: { 
                     username: username, name: username, 
-                    password: await bcrypt.hash("Testt", 10) 
+                    password: await bcrypt.hash(TEST_PASSWORD, 4) 
                }
           });
      };
@@ -27,7 +29,7 @@ export class TestUtil {
           });
      };
 
-     static async login(username : string = "testt", password : string = "Testt") : Promise<string> {
+     static async login(username : string = "testt", password : string = TEST_PASSWORD) : Promise<string> {
           const response : Response = await supertest(app)
                .post("/api/v1/users/login")
                .send({ username, password });

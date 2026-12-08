@@ -26,8 +26,8 @@ describe("ContactRepository", (): void => {
      });
 
      it("should scope find and update to the owner", async (): Promise<void> => {
-          await contactRepository.findByIdAndOwner(1, "testt");
-          await contactRepository.update(1, "testt", { first_name: "testlagi" });
+          await contactRepository.findByOwnerAndId("testt", 1);
+          await contactRepository.update("testt", 1, { first_name: "testlagi" });
 
           expect(prismaContact.findFirst).toHaveBeenCalledWith({ where: { id: 1, username: "testt" } });
           expect(prismaContact.update).toHaveBeenCalledWith({
@@ -35,16 +35,14 @@ describe("ContactRepository", (): void => {
           });
      });
 
-     it("should delete the addresses and the contact in one transaction", async (): Promise<void> => {
-          const contact = { id: 1 };
-          transaction.mockResolvedValue([{ count: 2 }, contact]);
+     it("should delete the addresses and the contact in one transaction and return the contact", async (): Promise<void> => {
+          transaction.mockResolvedValue([{ count: 2 }, { id: 1 }]);
 
-          const response = await contactRepository.deleteWithAddresses(1, "testt");
+          await expect(contactRepository.deleteWithAddresses("testt", 1)).resolves.toEqual({ id: 1 });
 
           expect(prismaAddress.deleteMany).toHaveBeenCalledWith({ where: { contact_id: 1 } });
           expect(prismaContact.delete).toHaveBeenCalledWith({ where: { id: 1, username: "testt" } });
           expect(transaction).toHaveBeenCalledTimes(1);
-          expect(response).toBe(contact);
      });
 
      it("should build the search filter and paging from the request", async (): Promise<void> => {

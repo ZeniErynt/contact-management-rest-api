@@ -6,7 +6,9 @@ import {
      AddressCreateRequest,
      AddressResponse,
      AddressUpdateRequest,
+     AddressRules,
      toAddressResponse,
+     ErrAddressInvalidRequest,
      ErrAddressNotFound
 } from "../model/address";
 
@@ -18,58 +20,64 @@ export class AddressService {
      ) {}
 
      public async createAddress(username: string, contactId: number, req: AddressCreateRequest): Promise<AddressResponse> {
-          const contact: Contact = await this.findContactOrThrow(username, contactId);
+          const result = AddressRules.create.safeParse(req);
+          if (!result.success) {
+               throw new ErrAddressInvalidRequest("Country, city, province, street, or postal code is invalid");
+          }
 
-          const address: Address = await this.addressRepository.create(contact.id, req);
+          await this.checkContactOwner(username, contactId);
 
+          const address: Address = await this.addressRepository.create(contactId, result.data);
           return toAddressResponse(address);
      }
 
      public async getAddressById(username: string, contactId: number, addressId: number): Promise<AddressResponse> {
-          const contact: Contact = await this.findContactOrThrow(username, contactId);
-          const address: Address = await this.findAddressOrThrow(contact.id, addressId);
+          await this.checkContactOwner(username, contactId);
 
+          const address: Address = await this.findAddressOrThrow(contactId, addressId);
           return toAddressResponse(address);
      }
 
      public async updateAddress(username: string, contactId: number, addressId: number, req: AddressUpdateRequest): Promise<AddressResponse> {
-          const contact: Contact = await this.findContactOrThrow(username, contactId);
-          const existingAddress: Address = await this.findAddressOrThrow(contact.id, addressId);
+          const result = AddressRules.update.safeParse(req);
+          if (!result.success) {
+               throw new ErrAddressInvalidRequest("Country, city, province, street, or postal code is invalid");
+          }
 
-          const address: Address = await this.addressRepository.update(existingAddress.id, contact.id, req);
+          await this.checkContactOwner(username, contactId);
+          await this.findAddressOrThrow(contactId, addressId);
 
+          const address: Address = await this.addressRepository.update(contactId, addressId, result.data);
           return toAddressResponse(address);
      }
 
      public async deleteAddress(username: string, contactId: number, addressId: number): Promise<AddressResponse> {
-          const contact: Contact = await this.findContactOrThrow(username, contactId);
-          const existingAddress: Address = await this.findAddressOrThrow(contact.id, addressId);
+          await this.checkContactOwner(username, contactId);
+          await this.findAddressOrThrow(contactId, addressId);
 
-          const address: Address = await this.addressRepository.delete(existingAddress.id, contact.id);
-
+          const address: Address = await this.addressRepository.delete(contactId, addressId);
           return toAddressResponse(address);
      }
 
      public async listAddresses(username: string, contactId: number): Promise<AddressResponse[]> {
-          const contact: Contact = await this.findContactOrThrow(username, contactId);
+          await this.checkContactOwner(username, contactId);
 
-          const addresses: Address[] = await this.addressRepository.findAllByContact(contact.id);
-
+          const addresses: Address[] = await this.addressRepository.findAllByContact(contactId);
           return addresses.map(toAddressResponse);
      }
 
-     private async findContactOrThrow(username: string, contactId: number): Promise<Contact> {
-          const contact: Contact | null = await this.contactRepository.findByIdAndOwner(contactId, username);
+     // Every address endpoint goes through the contact, so only its owner can reach the addresses
+     private async checkContactOwner(username: string, contactId: number): Promise<void> {
+          const contact: Contact | null = await this.contactRepository.findByOwnerAndId(username, contactId);
           if (!contact) {
-               throw new ErrContactNotFound("Rejected to find a contact", "Contact not found");
+               throw new ErrContactNotFound("Contact not found");
           }
-          return contact;
      }
 
      private async findAddressOrThrow(contactId: number, addressId: number): Promise<Address> {
-          const address: Address | null = await this.addressRepository.findByIdAndContact(addressId, contactId);
+          const address: Address | null = await this.addressRepository.findByContactAndId(contactId, addressId);
           if (!address) {
-               throw new ErrAddressNotFound("Rejected to find an address", "Address not found");
+               throw new ErrAddressNotFound("Address not found");
           }
           return address;
      }

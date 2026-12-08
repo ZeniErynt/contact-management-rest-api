@@ -2,7 +2,7 @@
      "openapi": "3.0.3",
      "info": {
           "title": "Contact Management System RESTful API - Contact",
-          "description": "Contacts owned by the logged in user. Contacts of other users are reported as not found.\n\nEvery response uses the same JSON envelope: success, message, data and errors. A request body that is not valid JSON is rejected with 400 \"Invalid request body\", and an unknown route, or a path id that is not a number, returns 404 \"Route not found\".",
+          "description": "Contacts owned by the logged in user. Contacts of other users are reported as not found.\n\nEvery response uses the same JSON envelope: success, message and data. On errors data is an empty object and message says what went wrong. A request body that is not valid JSON is rejected with 400 \"Invalid JSON body: ...\", and an unknown route, or a path id that is not a number, returns 404 \"Route <METHOD> <path> not found\".",
           "version": "1.0",
           "contact": {
                "name": "Muhammad Zaini Gunanda",
@@ -55,7 +55,7 @@
                          }
                     },
                     "responses": {
-                         "200": {
+                         "201": {
                               "description": "Contact created",
                               "content": {
                                    "application/json": {
@@ -64,15 +64,14 @@
                                         },
                                         "example": {
                                              "success": true,
-                                             "message": "Contact created successfully",
+                                             "message": "Contact created",
                                              "data": {
                                                   "id": 1,
                                                   "first_name": "Budi",
                                                   "last_name": "Santoso",
                                                   "email": "budi@example.com",
                                                   "phone": "081234567890"
-                                             },
-                                             "errors": {}
+                                             }
                                         }
                                    }
                               }
@@ -86,20 +85,10 @@
                                         },
                                         "examples": {
                                              "validation": {
-                                                  "summary": "Validation failed",
+                                                  "summary": "A field is invalid",
                                                   "value": {
                                                        "success": false,
-                                                       "message": "Validation failed. Please check your input.",
-                                                       "errors": [
-                                                            {
-                                                                 "path": "first_name",
-                                                                 "message": "String must contain at least 1 character(s)"
-                                                            },
-                                                            {
-                                                                 "path": "email",
-                                                                 "message": "Invalid email"
-                                                            }
-                                                       ],
+                                                       "message": "First name, last name, email, or phone is invalid",
                                                        "data": {}
                                                   }
                                              },
@@ -107,8 +96,7 @@
                                                   "summary": "Body is not valid JSON",
                                                   "value": {
                                                        "success": false,
-                                                       "message": "Invalid request body",
-                                                       "errors": "Unexpected end of JSON input",
+                                                       "message": "Invalid JSON body: Unexpected end of JSON input",
                                                        "data": {}
                                                   }
                                              }
@@ -117,7 +105,7 @@
                               }
                          },
                          "401": {
-                              "description": "Unauthorized: missing, invalid, expired or logged out token",
+                              "description": "Unauthorized: missing, invalid or expired token",
                               "content": {
                                    "application/json": {
                                         "schema": {
@@ -125,24 +113,7 @@
                                         },
                                         "example": {
                                              "success": false,
-                                             "message": "Access denied",
-                                             "errors": "Missing or invalid token",
-                                             "data": {}
-                                        }
-                                   }
-                              }
-                         },
-                         "404": {
-                              "description": "Not Found: the user in the token no longer exists",
-                              "content": {
-                                   "application/json": {
-                                        "schema": {
-                                             "$ref": "#/components/schemas/Error"
-                                        },
-                                        "example": {
-                                             "success": false,
-                                             "message": "Rejected to create a contact",
-                                             "errors": "User not found",
+                                             "message": "Missing or invalid login token",
                                              "data": {}
                                         }
                                    }
@@ -158,7 +129,6 @@
                                         "example": {
                                              "success": false,
                                              "message": "Internal server error",
-                                             "errors": "Internal server error",
                                              "data": {}
                                         }
                                    }
@@ -247,7 +217,7 @@
                                                   "summary": "First page",
                                                   "value": {
                                                        "success": true,
-                                                       "message": "Contacts retrieved successfully",
+                                                       "message": "Contacts retrieved",
                                                        "data": {
                                                             "data": [
                                                                  {
@@ -259,9 +229,7 @@
                                                                  },
                                                                  {
                                                                       "id": 2,
-                                                                      "first_name": "Siti",
-                                                                      "last_name": "Aminah",
-                                                                      "email": "siti@example.com"
+                                                                      "first_name": "Siti"
                                                                  }
                                                             ],
                                                             "paging": {
@@ -269,15 +237,14 @@
                                                                  "total_page": 1,
                                                                  "current_page": 1
                                                             }
-                                                       },
-                                                       "errors": {}
+                                                       }
                                                   }
                                              },
                                              "noMatch": {
                                                   "summary": "Nothing matches",
                                                   "value": {
                                                        "success": true,
-                                                       "message": "Contacts retrieved successfully",
+                                                       "message": "Contacts retrieved",
                                                        "data": {
                                                             "data": [],
                                                             "paging": {
@@ -285,15 +252,14 @@
                                                                  "total_page": 0,
                                                                  "current_page": 1
                                                             }
-                                                       },
-                                                       "errors": {}
+                                                       }
                                                   }
                                              },
                                              "pastLastPage": {
                                                   "summary": "Page past the last one",
                                                   "value": {
                                                        "success": true,
-                                                       "message": "Contacts retrieved successfully",
+                                                       "message": "Contacts retrieved",
                                                        "data": {
                                                             "data": [],
                                                             "paging": {
@@ -301,8 +267,7 @@
                                                                  "total_page": 1,
                                                                  "current_page": 5
                                                             }
-                                                       },
-                                                       "errors": {}
+                                                       }
                                                   }
                                              }
                                         }
@@ -310,7 +275,7 @@
                               }
                          },
                          "400": {
-                              "description": "Bad Request: invalid page or size",
+                              "description": "Bad Request: invalid filter, page or size",
                               "content": {
                                    "application/json": {
                                         "schema": {
@@ -318,24 +283,14 @@
                                         },
                                         "example": {
                                              "success": false,
-                                             "message": "Validation failed. Please check your input.",
-                                             "errors": [
-                                                  {
-                                                       "path": "page",
-                                                       "message": "Number must be greater than or equal to 1"
-                                                  },
-                                                  {
-                                                       "path": "size",
-                                                       "message": "Number must be less than or equal to 100"
-                                                  }
-                                             ],
+                                             "message": "Name, email, phone, page, or size is invalid",
                                              "data": {}
                                         }
                                    }
                               }
                          },
                          "401": {
-                              "description": "Unauthorized: missing, invalid, expired or logged out token",
+                              "description": "Unauthorized: missing, invalid or expired token",
                               "content": {
                                    "application/json": {
                                         "schema": {
@@ -343,8 +298,7 @@
                                         },
                                         "example": {
                                              "success": false,
-                                             "message": "Access denied",
-                                             "errors": "Missing or invalid token",
+                                             "message": "Missing or invalid login token",
                                              "data": {}
                                         }
                                    }
@@ -360,7 +314,6 @@
                                         "example": {
                                              "success": false,
                                              "message": "Internal server error",
-                                             "errors": "Internal server error",
                                              "data": {}
                                         }
                                    }
@@ -403,21 +356,20 @@
                                         },
                                         "example": {
                                              "success": true,
-                                             "message": "Contact retrieved successfully",
+                                             "message": "Contact retrieved",
                                              "data": {
                                                   "id": 1,
                                                   "first_name": "Budi",
                                                   "last_name": "Santoso",
                                                   "email": "budi@example.com",
                                                   "phone": "081234567890"
-                                             },
-                                             "errors": {}
+                                             }
                                         }
                                    }
                               }
                          },
                          "401": {
-                              "description": "Unauthorized: missing, invalid, expired or logged out token",
+                              "description": "Unauthorized: missing, invalid or expired token",
                               "content": {
                                    "application/json": {
                                         "schema": {
@@ -425,8 +377,7 @@
                                         },
                                         "example": {
                                              "success": false,
-                                             "message": "Access denied",
-                                             "errors": "Missing or invalid token",
+                                             "message": "Missing or invalid login token",
                                              "data": {}
                                         }
                                    }
@@ -444,8 +395,7 @@
                                                   "summary": "Contact not found",
                                                   "value": {
                                                        "success": false,
-                                                       "message": "Rejected to find a contact",
-                                                       "errors": "Contact not found",
+                                                       "message": "Contact not found",
                                                        "data": {}
                                                   }
                                              },
@@ -453,8 +403,7 @@
                                                   "summary": "contactId is not a number",
                                                   "value": {
                                                        "success": false,
-                                                       "message": "Route not found",
-                                                       "errors": "Cannot GET /api/v1/contacts/abc",
+                                                       "message": "Route GET /api/v1/contacts/abc not found",
                                                        "data": {}
                                                   }
                                              }
@@ -472,7 +421,6 @@
                                         "example": {
                                              "success": false,
                                              "message": "Internal server error",
-                                             "errors": "Internal server error",
                                              "data": {}
                                         }
                                    }
@@ -517,15 +465,14 @@
                                         },
                                         "example": {
                                              "success": true,
-                                             "message": "Contact updated successfully",
+                                             "message": "Contact updated",
                                              "data": {
                                                   "id": 1,
                                                   "first_name": "Budi",
                                                   "last_name": "Hartono",
                                                   "email": "budi@ui.ac.id",
                                                   "phone": "081234567891"
-                                             },
-                                             "errors": {}
+                                             }
                                         }
                                    }
                               }
@@ -539,16 +486,10 @@
                                         },
                                         "examples": {
                                              "validation": {
-                                                  "summary": "Validation failed",
+                                                  "summary": "A field is invalid",
                                                   "value": {
                                                        "success": false,
-                                                       "message": "Validation failed. Please check your input.",
-                                                       "errors": [
-                                                            {
-                                                                 "path": "first_name",
-                                                                 "message": "Required"
-                                                            }
-                                                       ],
+                                                       "message": "First name, last name, email, or phone is invalid",
                                                        "data": {}
                                                   }
                                              },
@@ -556,8 +497,7 @@
                                                   "summary": "Body is not valid JSON",
                                                   "value": {
                                                        "success": false,
-                                                       "message": "Invalid request body",
-                                                       "errors": "Unexpected end of JSON input",
+                                                       "message": "Invalid JSON body: Unexpected end of JSON input",
                                                        "data": {}
                                                   }
                                              }
@@ -566,7 +506,7 @@
                               }
                          },
                          "401": {
-                              "description": "Unauthorized: missing, invalid, expired or logged out token",
+                              "description": "Unauthorized: missing, invalid or expired token",
                               "content": {
                                    "application/json": {
                                         "schema": {
@@ -574,8 +514,7 @@
                                         },
                                         "example": {
                                              "success": false,
-                                             "message": "Access denied",
-                                             "errors": "Missing or invalid token",
+                                             "message": "Missing or invalid login token",
                                              "data": {}
                                         }
                                    }
@@ -593,8 +532,7 @@
                                                   "summary": "Contact not found",
                                                   "value": {
                                                        "success": false,
-                                                       "message": "Rejected to find a contact",
-                                                       "errors": "Contact not found",
+                                                       "message": "Contact not found",
                                                        "data": {}
                                                   }
                                              },
@@ -602,8 +540,7 @@
                                                   "summary": "contactId is not a number",
                                                   "value": {
                                                        "success": false,
-                                                       "message": "Route not found",
-                                                       "errors": "Cannot GET /api/v1/contacts/abc",
+                                                       "message": "Route GET /api/v1/contacts/abc not found",
                                                        "data": {}
                                                   }
                                              }
@@ -621,7 +558,6 @@
                                         "example": {
                                              "success": false,
                                              "message": "Internal server error",
-                                             "errors": "Internal server error",
                                              "data": {}
                                         }
                                    }
@@ -634,7 +570,7 @@
                          "Contact Management"
                     ],
                     "summary": "Delete Contact",
-                    "description": "Delete a contact together with all of its addresses.",
+                    "description": "Delete a contact together with all of its addresses, and return the deleted contact.",
                     "security": [
                          {
                               "cookieAuth": []
@@ -646,19 +582,24 @@
                               "content": {
                                    "application/json": {
                                         "schema": {
-                                             "$ref": "#/components/schemas/EmptyResponse"
+                                             "$ref": "#/components/schemas/ContactResponse"
                                         },
                                         "example": {
                                              "success": true,
-                                             "message": "Contact removed successfully",
-                                             "data": {},
-                                             "errors": {}
+                                             "message": "Contact deleted",
+                                             "data": {
+                                                  "id": 1,
+                                                  "first_name": "Budi",
+                                                  "last_name": "Hartono",
+                                                  "email": "budi@ui.ac.id",
+                                                  "phone": "081234567891"
+                                             }
                                         }
                                    }
                               }
                          },
                          "401": {
-                              "description": "Unauthorized: missing, invalid, expired or logged out token",
+                              "description": "Unauthorized: missing, invalid or expired token",
                               "content": {
                                    "application/json": {
                                         "schema": {
@@ -666,8 +607,7 @@
                                         },
                                         "example": {
                                              "success": false,
-                                             "message": "Access denied",
-                                             "errors": "Missing or invalid token",
+                                             "message": "Missing or invalid login token",
                                              "data": {}
                                         }
                                    }
@@ -685,8 +625,7 @@
                                                   "summary": "Contact not found",
                                                   "value": {
                                                        "success": false,
-                                                       "message": "Rejected to find a contact",
-                                                       "errors": "Contact not found",
+                                                       "message": "Contact not found",
                                                        "data": {}
                                                   }
                                              },
@@ -694,8 +633,7 @@
                                                   "summary": "contactId is not a number",
                                                   "value": {
                                                        "success": false,
-                                                       "message": "Route not found",
-                                                       "errors": "Cannot GET /api/v1/contacts/abc",
+                                                       "message": "Route GET /api/v1/contacts/abc not found",
                                                        "data": {}
                                                   }
                                              }
@@ -713,7 +651,6 @@
                                         "example": {
                                              "success": false,
                                              "message": "Internal server error",
-                                             "errors": "Internal server error",
                                              "data": {}
                                         }
                                    }
@@ -729,18 +666,17 @@
                     "type": "apiKey",
                     "in": "cookie",
                     "name": "login",
-                    "description": "JWT set as the login cookie by POST /api/v1/users/login. The cookie is httpOnly, Secure and SameSite=Strict, and lasts until the browser closes. The token inside expires after EXPIRES_IN from .env (default 1h), or right away on logout."
+                    "description": "JWT set as the login cookie by POST /api/v1/users/login. The cookie is httpOnly, Secure and SameSite=Strict, and expires together with the token inside it, after EXPIRES_IN from .env (default 1h). The token only holds the username."
                }
           },
           "schemas": {
                "Error": {
                     "type": "object",
-                    "description": "Every non 2xx response. errors is a string for domain errors and a list of field issues for validation errors.",
+                    "description": "Every non 2xx response. message says what went wrong.",
                     "required": [
                          "success",
                          "message",
-                         "data",
-                         "errors"
+                         "data"
                     ],
                     "properties": {
                          "success": {
@@ -753,34 +689,6 @@
                          "data": {
                               "type": "object",
                               "description": "Always an empty object on errors"
-                         },
-                         "errors": {
-                              "oneOf": [
-                                   {
-                                        "type": "string"
-                                   },
-                                   {
-                                        "type": "array",
-                                        "items": {
-                                             "$ref": "#/components/schemas/FieldIssue"
-                                        }
-                                   }
-                              ]
-                         }
-                    }
-               },
-               "FieldIssue": {
-                    "type": "object",
-                    "required": [
-                         "path",
-                         "message"
-                    ],
-                    "properties": {
-                         "path": {
-                              "type": "string"
-                         },
-                         "message": {
-                              "type": "string"
                          }
                     }
                },
@@ -896,22 +804,18 @@
                     "required": [
                          "success",
                          "message",
-                         "data",
-                         "errors"
+                         "data"
                     ],
                     "properties": {
                          "success": {
-                              "type": "boolean"
+                              "type": "boolean",
+                              "example": true
                          },
                          "message": {
                               "type": "string"
                          },
                          "data": {
                               "$ref": "#/components/schemas/Contact"
-                         },
-                         "errors": {
-                              "type": "object",
-                              "description": "Always an empty object on success"
                          }
                     }
                },
@@ -921,12 +825,12 @@
                     "required": [
                          "success",
                          "message",
-                         "data",
-                         "errors"
+                         "data"
                     ],
                     "properties": {
                          "success": {
-                              "type": "boolean"
+                              "type": "boolean",
+                              "example": true
                          },
                          "message": {
                               "type": "string"
@@ -948,35 +852,6 @@
                                         "$ref": "#/components/schemas/Paging"
                                    }
                               }
-                         },
-                         "errors": {
-                              "type": "object",
-                              "description": "Always an empty object on success"
-                         }
-                    }
-               },
-               "EmptyResponse": {
-                    "type": "object",
-                    "description": "Success response with an empty object as data",
-                    "required": [
-                         "success",
-                         "message",
-                         "data",
-                         "errors"
-                    ],
-                    "properties": {
-                         "success": {
-                              "type": "boolean"
-                         },
-                         "message": {
-                              "type": "string"
-                         },
-                         "data": {
-                              "type": "object"
-                         },
-                         "errors": {
-                              "type": "object",
-                              "description": "Always an empty object on success"
                          }
                     }
                }

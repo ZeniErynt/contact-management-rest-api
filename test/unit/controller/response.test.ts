@@ -1,5 +1,5 @@
 import { Response } from "express";
-import { json } from "../../../src/controller/response";
+import { fail, success } from "../../../src/controller/response";
 
 function mockResponse(): Response {
      const res = { status: jest.fn(), json: jest.fn() };
@@ -7,24 +7,28 @@ function mockResponse(): Response {
      return res as unknown as Response;
 }
 
-describe("json", (): void => {
+describe("success", (): void => {
 
-     it("should send success true for 2xx status", (): void => {
+     it("should send the data", (): void => {
           const res: Response = mockResponse();
 
-          json(res, 200, "OK", { id: 1 }, {});
+          success(res, 201, "Contact created", { id: 1 });
 
-          expect(res.status).toHaveBeenCalledWith(200);
-          expect(res.json).toHaveBeenCalledWith({ success: true, message: "OK", data: { id: 1 }, errors: {} });
+          expect(res.status).toHaveBeenCalledWith(201);
+          expect(res.json).toHaveBeenCalledWith({ success: true, message: "Contact created", data: { id: 1 } });
      });
 
-     it("should send success false for non-2xx status", (): void => {
+});
+
+describe("fail", (): void => {
+
+     it("should send the message with an empty data object", (): void => {
           const res: Response = mockResponse();
 
-          json(res, 404, "Not found", {}, "Contact not found");
+          fail(res, 404, "Contact not found");
 
           expect(res.status).toHaveBeenCalledWith(404);
-          expect(res.json).toHaveBeenCalledWith({ success: false, message: "Not found", data: {}, errors: "Contact not found" });
+          expect(res.json).toHaveBeenCalledWith({ success: false, message: "Contact not found", data: {} });
      });
 
 });

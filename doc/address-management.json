@@ -2,7 +2,7 @@
      "openapi": "3.0.3",
      "info": {
           "title": "Contact Management System RESTful API - Address",
-          "description": "Addresses of a contact owned by the logged in user.\n\nEvery response uses the same JSON envelope: success, message, data and errors. A request body that is not valid JSON is rejected with 400 \"Invalid request body\", and an unknown route, or a path id that is not a number, returns 404 \"Route not found\".",
+          "description": "Addresses of a contact owned by the logged in user.\n\nEvery response uses the same JSON envelope: success, message and data. On errors data is an empty object and message says what went wrong. A request body that is not valid JSON is rejected with 400 \"Invalid JSON body: ...\", and an unknown route, or a path id that is not a number, returns 404 \"Route <METHOD> <path> not found\".",
           "version": "1.0",
           "contact": {
                "name": "Muhammad Zaini Gunanda",
@@ -68,7 +68,7 @@
                          }
                     },
                     "responses": {
-                         "200": {
+                         "201": {
                               "description": "Address created",
                               "content": {
                                    "application/json": {
@@ -77,7 +77,7 @@
                                         },
                                         "example": {
                                              "success": true,
-                                             "message": "Address created successfully",
+                                             "message": "Address created",
                                              "data": {
                                                   "id": 1,
                                                   "country": "Indonesia",
@@ -85,8 +85,7 @@
                                                   "province": "Jawa Tengah",
                                                   "street": "Jl. Pemuda No. 1",
                                                   "postal_code": "50132"
-                                             },
-                                             "errors": {}
+                                             }
                                         }
                                    }
                               }
@@ -100,20 +99,10 @@
                                         },
                                         "examples": {
                                              "validation": {
-                                                  "summary": "Validation failed",
+                                                  "summary": "A field is invalid",
                                                   "value": {
                                                        "success": false,
-                                                       "message": "Validation failed. Please check your input.",
-                                                       "errors": [
-                                                            {
-                                                                 "path": "country",
-                                                                 "message": "String must contain at least 1 character(s)"
-                                                            },
-                                                            {
-                                                                 "path": "postal_code",
-                                                                 "message": "String must contain at most 10 character(s)"
-                                                            }
-                                                       ],
+                                                       "message": "Country, city, province, street, or postal code is invalid",
                                                        "data": {}
                                                   }
                                              },
@@ -121,8 +110,7 @@
                                                   "summary": "Body is not valid JSON",
                                                   "value": {
                                                        "success": false,
-                                                       "message": "Invalid request body",
-                                                       "errors": "Unexpected end of JSON input",
+                                                       "message": "Invalid JSON body: Unexpected end of JSON input",
                                                        "data": {}
                                                   }
                                              }
@@ -131,7 +119,7 @@
                               }
                          },
                          "401": {
-                              "description": "Unauthorized: missing, invalid, expired or logged out token",
+                              "description": "Unauthorized: missing, invalid or expired token",
                               "content": {
                                    "application/json": {
                                         "schema": {
@@ -139,8 +127,7 @@
                                         },
                                         "example": {
                                              "success": false,
-                                             "message": "Access denied",
-                                             "errors": "Missing or invalid token",
+                                             "message": "Missing or invalid login token",
                                              "data": {}
                                         }
                                    }
@@ -158,8 +145,7 @@
                                                   "summary": "Contact not found",
                                                   "value": {
                                                        "success": false,
-                                                       "message": "Rejected to find a contact",
-                                                       "errors": "Contact not found",
+                                                       "message": "Contact not found",
                                                        "data": {}
                                                   }
                                              },
@@ -167,8 +153,7 @@
                                                   "summary": "contactId is not a number",
                                                   "value": {
                                                        "success": false,
-                                                       "message": "Route not found",
-                                                       "errors": "Cannot GET /api/v1/contacts/abc",
+                                                       "message": "Route GET /api/v1/contacts/abc not found",
                                                        "data": {}
                                                   }
                                              }
@@ -186,7 +171,6 @@
                                         "example": {
                                              "success": false,
                                              "message": "Internal server error",
-                                             "errors": "Internal server error",
                                              "data": {}
                                         }
                                    }
@@ -215,7 +199,7 @@
                                         },
                                         "example": {
                                              "success": true,
-                                             "message": "Addresses retrieved successfully",
+                                             "message": "Addresses retrieved",
                                              "data": [
                                                   {
                                                        "id": 1,
@@ -225,14 +209,13 @@
                                                        "street": "Jl. Pemuda No. 1",
                                                        "postal_code": "50132"
                                                   }
-                                             ],
-                                             "errors": {}
+                                             ]
                                         }
                                    }
                               }
                          },
                          "401": {
-                              "description": "Unauthorized: missing, invalid, expired or logged out token",
+                              "description": "Unauthorized: missing, invalid or expired token",
                               "content": {
                                    "application/json": {
                                         "schema": {
@@ -240,8 +223,7 @@
                                         },
                                         "example": {
                                              "success": false,
-                                             "message": "Access denied",
-                                             "errors": "Missing or invalid token",
+                                             "message": "Missing or invalid login token",
                                              "data": {}
                                         }
                                    }
@@ -259,8 +241,7 @@
                                                   "summary": "Contact not found",
                                                   "value": {
                                                        "success": false,
-                                                       "message": "Rejected to find a contact",
-                                                       "errors": "Contact not found",
+                                                       "message": "Contact not found",
                                                        "data": {}
                                                   }
                                              },
@@ -268,8 +249,7 @@
                                                   "summary": "contactId is not a number",
                                                   "value": {
                                                        "success": false,
-                                                       "message": "Route not found",
-                                                       "errors": "Cannot GET /api/v1/contacts/abc",
+                                                       "message": "Route GET /api/v1/contacts/abc not found",
                                                        "data": {}
                                                   }
                                              }
@@ -287,7 +267,6 @@
                                         "example": {
                                              "success": false,
                                              "message": "Internal server error",
-                                             "errors": "Internal server error",
                                              "data": {}
                                         }
                                    }
@@ -340,7 +319,7 @@
                                         },
                                         "example": {
                                              "success": true,
-                                             "message": "Address retrieved successfully",
+                                             "message": "Address retrieved",
                                              "data": {
                                                   "id": 1,
                                                   "country": "Indonesia",
@@ -348,14 +327,13 @@
                                                   "province": "Jawa Tengah",
                                                   "street": "Jl. Pemuda No. 1",
                                                   "postal_code": "50132"
-                                             },
-                                             "errors": {}
+                                             }
                                         }
                                    }
                               }
                          },
                          "401": {
-                              "description": "Unauthorized: missing, invalid, expired or logged out token",
+                              "description": "Unauthorized: missing, invalid or expired token",
                               "content": {
                                    "application/json": {
                                         "schema": {
@@ -363,8 +341,7 @@
                                         },
                                         "example": {
                                              "success": false,
-                                             "message": "Access denied",
-                                             "errors": "Missing or invalid token",
+                                             "message": "Missing or invalid login token",
                                              "data": {}
                                         }
                                    }
@@ -382,8 +359,7 @@
                                                   "summary": "Contact not found",
                                                   "value": {
                                                        "success": false,
-                                                       "message": "Rejected to find a contact",
-                                                       "errors": "Contact not found",
+                                                       "message": "Contact not found",
                                                        "data": {}
                                                   }
                                              },
@@ -391,8 +367,7 @@
                                                   "summary": "Address not found",
                                                   "value": {
                                                        "success": false,
-                                                       "message": "Rejected to find an address",
-                                                       "errors": "Address not found",
+                                                       "message": "Address not found",
                                                        "data": {}
                                                   }
                                              },
@@ -400,8 +375,7 @@
                                                   "summary": "addressId is not a number",
                                                   "value": {
                                                        "success": false,
-                                                       "message": "Route not found",
-                                                       "errors": "Cannot GET /api/v1/contacts/1/addresses/abc",
+                                                       "message": "Route GET /api/v1/contacts/58/addresses/abc not found",
                                                        "data": {}
                                                   }
                                              }
@@ -419,7 +393,6 @@
                                         "example": {
                                              "success": false,
                                              "message": "Internal server error",
-                                             "errors": "Internal server error",
                                              "data": {}
                                         }
                                    }
@@ -462,7 +435,7 @@
                                         },
                                         "example": {
                                              "success": true,
-                                             "message": "Address updated successfully",
+                                             "message": "Address updated",
                                              "data": {
                                                   "id": 1,
                                                   "country": "Indonesia",
@@ -470,8 +443,7 @@
                                                   "province": "Jawa Tengah",
                                                   "street": "Jl. Pemuda No. 1",
                                                   "postal_code": "50132"
-                                             },
-                                             "errors": {}
+                                             }
                                         }
                                    }
                               }
@@ -485,16 +457,10 @@
                                         },
                                         "examples": {
                                              "validation": {
-                                                  "summary": "Validation failed",
+                                                  "summary": "A field is invalid",
                                                   "value": {
                                                        "success": false,
-                                                       "message": "Validation failed. Please check your input.",
-                                                       "errors": [
-                                                            {
-                                                                 "path": "country",
-                                                                 "message": "Required"
-                                                            }
-                                                       ],
+                                                       "message": "Country, city, province, street, or postal code is invalid",
                                                        "data": {}
                                                   }
                                              },
@@ -502,8 +468,7 @@
                                                   "summary": "Body is not valid JSON",
                                                   "value": {
                                                        "success": false,
-                                                       "message": "Invalid request body",
-                                                       "errors": "Unexpected end of JSON input",
+                                                       "message": "Invalid JSON body: Unexpected end of JSON input",
                                                        "data": {}
                                                   }
                                              }
@@ -512,7 +477,7 @@
                               }
                          },
                          "401": {
-                              "description": "Unauthorized: missing, invalid, expired or logged out token",
+                              "description": "Unauthorized: missing, invalid or expired token",
                               "content": {
                                    "application/json": {
                                         "schema": {
@@ -520,8 +485,7 @@
                                         },
                                         "example": {
                                              "success": false,
-                                             "message": "Access denied",
-                                             "errors": "Missing or invalid token",
+                                             "message": "Missing or invalid login token",
                                              "data": {}
                                         }
                                    }
@@ -539,8 +503,7 @@
                                                   "summary": "Contact not found",
                                                   "value": {
                                                        "success": false,
-                                                       "message": "Rejected to find a contact",
-                                                       "errors": "Contact not found",
+                                                       "message": "Contact not found",
                                                        "data": {}
                                                   }
                                              },
@@ -548,8 +511,7 @@
                                                   "summary": "Address not found",
                                                   "value": {
                                                        "success": false,
-                                                       "message": "Rejected to find an address",
-                                                       "errors": "Address not found",
+                                                       "message": "Address not found",
                                                        "data": {}
                                                   }
                                              },
@@ -557,8 +519,7 @@
                                                   "summary": "addressId is not a number",
                                                   "value": {
                                                        "success": false,
-                                                       "message": "Route not found",
-                                                       "errors": "Cannot GET /api/v1/contacts/1/addresses/abc",
+                                                       "message": "Route GET /api/v1/contacts/58/addresses/abc not found",
                                                        "data": {}
                                                   }
                                              }
@@ -576,7 +537,6 @@
                                         "example": {
                                              "success": false,
                                              "message": "Internal server error",
-                                             "errors": "Internal server error",
                                              "data": {}
                                         }
                                    }
@@ -589,7 +549,7 @@
                          "Address Management"
                     ],
                     "summary": "Delete Address",
-                    "description": "Delete an address of a contact.",
+                    "description": "Delete an address of a contact, and return the deleted address.",
                     "security": [
                          {
                               "cookieAuth": []
@@ -601,19 +561,25 @@
                               "content": {
                                    "application/json": {
                                         "schema": {
-                                             "$ref": "#/components/schemas/OkResponse"
+                                             "$ref": "#/components/schemas/AddressResponse"
                                         },
                                         "example": {
                                              "success": true,
-                                             "message": "Address removed successfully",
-                                             "data": "OK",
-                                             "errors": {}
+                                             "message": "Address deleted",
+                                             "data": {
+                                                  "id": 1,
+                                                  "country": "Indonesia",
+                                                  "city": "Pati",
+                                                  "province": "Jawa Tengah",
+                                                  "street": "Jl. Pemuda No. 1",
+                                                  "postal_code": "50132"
+                                             }
                                         }
                                    }
                               }
                          },
                          "401": {
-                              "description": "Unauthorized: missing, invalid, expired or logged out token",
+                              "description": "Unauthorized: missing, invalid or expired token",
                               "content": {
                                    "application/json": {
                                         "schema": {
@@ -621,8 +587,7 @@
                                         },
                                         "example": {
                                              "success": false,
-                                             "message": "Access denied",
-                                             "errors": "Missing or invalid token",
+                                             "message": "Missing or invalid login token",
                                              "data": {}
                                         }
                                    }
@@ -640,8 +605,7 @@
                                                   "summary": "Contact not found",
                                                   "value": {
                                                        "success": false,
-                                                       "message": "Rejected to find a contact",
-                                                       "errors": "Contact not found",
+                                                       "message": "Contact not found",
                                                        "data": {}
                                                   }
                                              },
@@ -649,8 +613,7 @@
                                                   "summary": "Address not found",
                                                   "value": {
                                                        "success": false,
-                                                       "message": "Rejected to find an address",
-                                                       "errors": "Address not found",
+                                                       "message": "Address not found",
                                                        "data": {}
                                                   }
                                              },
@@ -658,8 +621,7 @@
                                                   "summary": "addressId is not a number",
                                                   "value": {
                                                        "success": false,
-                                                       "message": "Route not found",
-                                                       "errors": "Cannot GET /api/v1/contacts/1/addresses/abc",
+                                                       "message": "Route GET /api/v1/contacts/58/addresses/abc not found",
                                                        "data": {}
                                                   }
                                              }
@@ -677,7 +639,6 @@
                                         "example": {
                                              "success": false,
                                              "message": "Internal server error",
-                                             "errors": "Internal server error",
                                              "data": {}
                                         }
                                    }
@@ -693,18 +654,17 @@
                     "type": "apiKey",
                     "in": "cookie",
                     "name": "login",
-                    "description": "JWT set as the login cookie by POST /api/v1/users/login. The cookie is httpOnly, Secure and SameSite=Strict, and lasts until the browser closes. The token inside expires after EXPIRES_IN from .env (default 1h), or right away on logout."
+                    "description": "JWT set as the login cookie by POST /api/v1/users/login. The cookie is httpOnly, Secure and SameSite=Strict, and expires together with the token inside it, after EXPIRES_IN from .env (default 1h). The token only holds the username."
                }
           },
           "schemas": {
                "Error": {
                     "type": "object",
-                    "description": "Every non 2xx response. errors is a string for domain errors and a list of field issues for validation errors.",
+                    "description": "Every non 2xx response. message says what went wrong.",
                     "required": [
                          "success",
                          "message",
-                         "data",
-                         "errors"
+                         "data"
                     ],
                     "properties": {
                          "success": {
@@ -717,34 +677,6 @@
                          "data": {
                               "type": "object",
                               "description": "Always an empty object on errors"
-                         },
-                         "errors": {
-                              "oneOf": [
-                                   {
-                                        "type": "string"
-                                   },
-                                   {
-                                        "type": "array",
-                                        "items": {
-                                             "$ref": "#/components/schemas/FieldIssue"
-                                        }
-                                   }
-                              ]
-                         }
-                    }
-               },
-               "FieldIssue": {
-                    "type": "object",
-                    "required": [
-                         "path",
-                         "message"
-                    ],
-                    "properties": {
-                         "path": {
-                              "type": "string"
-                         },
-                         "message": {
-                              "type": "string"
                          }
                     }
                },
@@ -859,22 +791,18 @@
                     "required": [
                          "success",
                          "message",
-                         "data",
-                         "errors"
+                         "data"
                     ],
                     "properties": {
                          "success": {
-                              "type": "boolean"
+                              "type": "boolean",
+                              "example": true
                          },
                          "message": {
                               "type": "string"
                          },
                          "data": {
                               "$ref": "#/components/schemas/Address"
-                         },
-                         "errors": {
-                              "type": "object",
-                              "description": "Always an empty object on success"
                          }
                     }
                },
@@ -884,12 +812,12 @@
                     "required": [
                          "success",
                          "message",
-                         "data",
-                         "errors"
+                         "data"
                     ],
                     "properties": {
                          "success": {
-                              "type": "boolean"
+                              "type": "boolean",
+                              "example": true
                          },
                          "message": {
                               "type": "string"
@@ -899,36 +827,6 @@
                               "items": {
                                    "$ref": "#/components/schemas/Address"
                               }
-                         },
-                         "errors": {
-                              "type": "object",
-                              "description": "Always an empty object on success"
-                         }
-                    }
-               },
-               "OkResponse": {
-                    "type": "object",
-                    "description": "Success response with \"OK\" as data",
-                    "required": [
-                         "success",
-                         "message",
-                         "data",
-                         "errors"
-                    ],
-                    "properties": {
-                         "success": {
-                              "type": "boolean"
-                         },
-                         "message": {
-                              "type": "string"
-                         },
-                         "data": {
-                              "type": "string",
-                              "example": "OK"
-                         },
-                         "errors": {
-                              "type": "object",
-                              "description": "Always an empty object on success"
                          }
                     }
                }

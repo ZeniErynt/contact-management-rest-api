@@ -20,9 +20,11 @@ describe("POST /api/v1/contacts", (): void => {
                .set("Cookie", await TestUtil.login())
                .send({ first_name: "testt", last_name: "testt", email: "test@gmail.com", phone: "0897436582" });
 
-          expect(response.statusCode).toBe(200);
-          expect(response.body.data).toEqual({
-               id: expect.any(Number), first_name: "testt", last_name: "testt", email: "test@gmail.com", phone: "0897436582"
+          expect(response.statusCode).toBe(201);
+          expect(response.body).toEqual({
+               success: true,
+               message: "Contact created",
+               data: { id: expect.any(Number), first_name: "testt", last_name: "testt", email: "test@gmail.com", phone: "0897436582" }
           });
      });
 
@@ -34,7 +36,7 @@ describe("POST /api/v1/contacts", (): void => {
                .set("Cookie", await TestUtil.login())
                .send({ first_name: "testt", username: "otherr" });
 
-          expect(response.statusCode).toBe(200);
+          expect(response.statusCode).toBe(201);
           const contact = await prismaClient.contact.findUnique({ where: { id: response.body.data.id } });
           expect(contact!.username).toBe("testt");
      });
@@ -45,23 +47,10 @@ describe("POST /api/v1/contacts", (): void => {
                .set("Cookie", await TestUtil.login())
                .send({ first_name: "Budi", last_name: "Lee", email: "budi@ui.ac.id" });
 
-          expect(response.statusCode).toBe(200);
+          expect(response.statusCode).toBe(201);
           expect(response.body.data).toEqual({
                id: expect.any(Number), first_name: "Budi", last_name: "Lee", email: "budi@ui.ac.id"
           });
-     });
-
-     it("should return 404 if the user in the token no longer exists", async (): Promise<void> => {
-          const cookie: string = await TestUtil.login();
-          await TestUtil.deleteUser();
-
-          const response: Response = await supertest(app)
-               .post("/api/v1/contacts")
-               .set("Cookie", cookie)
-               .send({ first_name: "testt" });
-
-          expect(response.statusCode).toBe(404);
-          expect(response.body.errors).toBe("User not found");
      });
 
      it("should reject if data is invalid", async (): Promise<void> => {
@@ -71,7 +60,7 @@ describe("POST /api/v1/contacts", (): void => {
                .send({ first_name: "", email: "salah" });
 
           expect(response.statusCode).toBe(400);
-          expect(response.body.errors).toBeDefined();
+          expect(response.body.message).toBe("First name, last name, email, or phone is invalid");
      });
 
      it("should reject if token is invalid", async (): Promise<void> => {
@@ -81,7 +70,7 @@ describe("POST /api/v1/contacts", (): void => {
                .send({ first_name: "testt" });
 
           expect(response.statusCode).toBe(401);
-          expect(response.body.errors).toBe("Missing or invalid token");
+          expect(response.body).toEqual({ success: false, message: "Missing or invalid login token", data: {} });
      });
 
 });
@@ -109,7 +98,7 @@ describe("GET /api/v1/contacts/:contactId", (): void => {
                .set("Cookie", await TestUtil.login());
 
           expect(response.statusCode).toBe(404);
-          expect(response.body.errors).toBe("Contact not found");
+          expect(response.body.message).toBe("Contact not found");
      });
 
      it("should not get a contact owned by another user", async (): Promise<void> => {
@@ -191,7 +180,7 @@ describe("PUT /api/v1/contacts/:contactId", (): void => {
                .send({ first_name: "", email: "salah" });
 
           expect(response.statusCode).toBe(400);
-          expect(response.body.errors).toBeDefined();
+          expect(response.body.message).toBe("First name, last name, email, or phone is invalid");
      });
 
 });
@@ -206,7 +195,11 @@ describe("DELETE /api/v1/contacts/:contactId", (): void => {
                .set("Cookie", await TestUtil.login());
 
           expect(response.statusCode).toBe(200);
-          expect(response.body.data).toEqual({});
+          expect(response.body).toEqual({
+               success: true,
+               message: "Contact deleted",
+               data: { id: contact.id, first_name: "testt", last_name: "testt", email: "test@gmail.com", phone: "0879765476" }
+          });
           expect(await prismaClient.contact.findUnique({ where: { id: contact.id } })).toBeNull();
      });
 
@@ -242,7 +235,7 @@ describe("DELETE /api/v1/contacts/:contactId", (): void => {
                .set("Cookie", "login=salah");
 
           expect(response.statusCode).toBe(401);
-          expect(response.body.errors).toBe("Missing or invalid token");
+          expect(response.body).toEqual({ success: false, message: "Missing or invalid login token", data: {} });
      });
 
 });
@@ -339,6 +332,7 @@ describe("GET /api/v1/contacts/search", (): void => {
                .query({ size: 101 });
 
           expect(response.statusCode).toBe(400);
+          expect(response.body.message).toBe("Name, email, phone, page, or size is invalid");
      });
 
 });

@@ -1,15 +1,13 @@
 import { NextFunction, Response } from "express";
 import { ContactService } from "../service/contact-service";
 import { AuthRequest } from "../middleware/auth-middleware";
-import { json } from "./response";
-import { validate } from "./request";
+import { success } from "./response";
 import {
      ContactCreateRequest,
      ContactResponse,
      ContactSearchRequest,
      ContactUpdateRequest,
-     Paginated,
-     ContactRules
+     Paginated
 } from "../model/contact";
 
 export class ContactController {
@@ -18,11 +16,11 @@ export class ContactController {
 
      public async createContact(req: AuthRequest, res: Response, next: NextFunction): Promise<void> {
           try {
-               const request: ContactCreateRequest = validate(ContactRules.create, req.body);
+               const request: ContactCreateRequest = req.body;
 
                const contact: ContactResponse = await this.contactService.createContact(req.username!, request);
 
-               json(res, 200, "Contact created successfully", contact, {});
+               success(res, 201, "Contact created", contact);
           } catch (err) {
                next(err);
           }
@@ -30,10 +28,9 @@ export class ContactController {
 
      public async getContactById(req: AuthRequest, res: Response, next: NextFunction): Promise<void> {
           try {
-               const contact: ContactResponse =
-                    await this.contactService.getContactById(req.username!, Number(req.params.contactId));
+               const contact: ContactResponse = await this.contactService.getContactById(req.username!, Number(req.params.contactId));
 
-               json(res, 200, "Contact retrieved successfully", contact, {});
+               success(res, 200, "Contact retrieved", contact);
           } catch (err) {
                next(err);
           }
@@ -41,12 +38,11 @@ export class ContactController {
 
      public async updateContact(req: AuthRequest, res: Response, next: NextFunction): Promise<void> {
           try {
-               const request: ContactUpdateRequest = validate(ContactRules.update, req.body);
+               const request: ContactUpdateRequest = req.body;
 
-               const contact: ContactResponse =
-                    await this.contactService.updateContact(req.username!, Number(req.params.contactId), request);
+               const contact: ContactResponse = await this.contactService.updateContact(req.username!, Number(req.params.contactId), request);
 
-               json(res, 200, "Contact updated successfully", contact, {});
+               success(res, 200, "Contact updated", contact);
           } catch (err) {
                next(err);
           }
@@ -54,9 +50,9 @@ export class ContactController {
 
      public async deleteContact(req: AuthRequest, res: Response, next: NextFunction): Promise<void> {
           try {
-               await this.contactService.deleteContact(req.username!, Number(req.params.contactId));
+               const contact: ContactResponse = await this.contactService.deleteContact(req.username!, Number(req.params.contactId));
 
-               json(res, 200, "Contact removed successfully", {}, {});
+               success(res, 200, "Contact deleted", contact);
           } catch (err) {
                next(err);
           }
@@ -64,11 +60,11 @@ export class ContactController {
 
      public async searchContacts(req: AuthRequest, res: Response, next: NextFunction): Promise<void> {
           try {
-               const request: ContactSearchRequest = validate(ContactRules.search, req.query);
+               const request: ContactSearchRequest = req.query as unknown as ContactSearchRequest;
 
                const contacts: Paginated<ContactResponse> = await this.contactService.searchContacts(req.username!, request);
 
-               json(res, 200, "Contacts retrieved successfully", contacts, {});
+               success(res, 200, "Contacts retrieved", contacts);
           } catch (err) {
                next(err);
           }

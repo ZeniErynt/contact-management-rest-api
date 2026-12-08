@@ -2,11 +2,17 @@ import { User } from "@prisma/client";
 import bcrypt from "bcrypt";
 import { UserRepository } from "../../../src/repository/user-repository";
 import { UserService } from "../../../src/service/user-service";
-import { ErrUserAlreadyExists, ErrUserInvalidCredentials, ErrUserNotFound, ErrUserWrongPassword } from "../../../src/model/user";
+import {
+     UserRegisterRequest,
+     ErrUserAlreadyExists,
+     ErrUserIncorrectPassword,
+     ErrUserInvalidCredentials,
+     ErrUserInvalidRequest,
+     ErrUserNotFound
+} from "../../../src/model/user";
 
 function mockUserRepository(): jest.Mocked<UserRepository> {
      return {
-          countByUsername: jest.fn(),
           findByUsername: jest.fn(),
           create: jest.fn(),
           update: jest.fn()
@@ -20,7 +26,7 @@ describe("UserService", (): void => {
      let userService: UserService;
 
      beforeAll(async (): Promise<void> => {
-          user = { username: "testt", name: "testt", password: await bcrypt.hash("Testt", 4) };
+          user = { username: "example", name: "example", password: await bcrypt.hash("Password123", 4) };
      });
 
      beforeEach((): void => {
@@ -30,49 +36,66 @@ describe("UserService", (): void => {
 
      describe("register", (): void => {
 
-          it("should reject when the username is already taken", async (): Promise<void> => {
-               userRepository.countByUsername.mockResolvedValue(1);
+          it("should store a hashed password and return the user without it", async (): Promise<void> => {
+               userRepository.create.mockImplementation(async (data) => data as User);
 
-               await expect(userService.register({ username: "testt", name: "testt", password: "Testt" }))
-                    .rejects.toBeInstanceOf(ErrUserAlreadyExists);
+               const response = await userService.register({ username: "example", name: "example", password: "Password123" });
+
+               const storedPassword = userRepository.create.mock.calls[0][0].password;
+               expect(storedPassword).not.toBe("Password123");
+               expect(await bcrypt.compare("Password123", storedPassword)).toBe(true);
+               expect(response).toEqual({ username: "example", name: "example" });
+          });
+
+          it("should drop fields that are not part of the request", async (): Promise<void> => {
+               userRepository.create.mockImplementation(async (data) => data as User);
+               const body = { username: "example", name: "example", password: "Password123", contacts: {} } as UserRegisterRequest;
+
+               await userService.register(body);
+
+               expect(userRepository.create.mock.calls[0][0]).not.toHaveProperty("contacts");
+          });
+
+          it("should reject invalid data before touching the repository", async (): Promise<void> => {
+               await expect(userService.register({ username: "a", name: "a", password: "1" })).rejects.toBeInstanceOf(ErrUserInvalidRequest);
                expect(userRepository.create).not.toHaveBeenCalled();
           });
 
-          it("should store a hashed password and return the user without it", async (): Promise<void> => {
-               userRepository.countByUsername.mockResolvedValue(0);
-               userRepository.create.mockImplementation(async (data) => data as User);
+          it("should reject when the username is already taken", async (): Promise<void> => {
+               userRepository.create.mockResolvedValue(null);
 
-               const response = await userService.register({ username: "testt", name: "testt", password: "Testt" });
-
-               const storedPassword = userRepository.create.mock.calls[0][0].password;
-               expect(storedPassword).not.toBe("Testt");
-               expect(await bcrypt.compare("Testt", storedPassword)).toBe(true);
-               expect(response).toEqual({ username: "testt", name: "testt" });
+               await expect(userService.register({ username: "example", name: "example", password: "Password123" }))
+                    .rejects.toBeInstanceOf(ErrUserAlreadyExists);
           });
 
      });
 
      describe("login", (): void => {
 
+          it("should reject invalid data before touching the repository", async (): Promise<void> => {
+               await expect(userService.login({ username: "", password: "" })).rejects.toBeInstanceOf(ErrUserInvalidRequest);
+               expect(userRepository.findByUsername).not.toHaveBeenCalled();
+          });
+
           it("should reject when the username is not registered", async (): Promise<void> => {
                userRepository.findByUsername.mockResolvedValue(null);
 
-               await expect(userService.login({ username: "nobody", password: "Testt" }))
+               await expect(userService.login({ username: "nobody", password: "Password123" }))
                     .rejects.toBeInstanceOf(ErrUserInvalidCredentials);
           });
 
           it("should reject when the password is wrong", async (): Promise<void> => {
                userRepository.findByUsername.mockResolvedValue(user);
 
-               await expect(userService.login({ username: "testt", password: "Wrongpass" }))
+               await expect(userService.login({ username: "example", password: "WrongPassword1" }))
                     .rejects.toBeInstanceOf(ErrUserInvalidCredentials);
           });
 
           it("should return the user when credentials are valid", async (): Promise<void> => {
                userRepository.findByUsername.mockResolvedValue(user);
 
-               expect(await userService.login({ username: "testt", password: "Testt" }))
-                    .toEqual({ username: "testt", name: "testt" });
+               expect(await userService.login({ username: "example", password: "Password123" }))
+                    .toEqual({ username: "example", name: "example" });
           });
 
      });
@@ -82,23 +105,28 @@ describe("UserService", (): void => {
           it("should reject when the user no longer exists", async (): Promise<void> => {
                userRepository.findByUsername.mockResolvedValue(null);
 
-               await expect(userService.getProfile("testt")).rejects.toBeInstanceOf(ErrUserNotFound);
+               await expect(userService.getProfile("example")).rejects.toBeInstanceOf(ErrUserNotFound);
           });
 
           it("should return the user from the repository", async (): Promise<void> => {
                userRepository.findByUsername.mockResolvedValue(user);
 
-               expect(await userService.getProfile("testt")).toEqual({ username: "testt", name: "testt" });
+               expect(await userService.getProfile("example")).toEqual({ username: "example", name: "example" });
           });
 
      });
 
      describe("updateProfile", (): void => {
 
+          it("should reject invalid data before touching the repository", async (): Promise<void> => {
+               await expect(userService.updateProfile("example", { password: "NewPass123" })).rejects.toBeInstanceOf(ErrUserInvalidRequest);
+               expect(userRepository.findByUsername).not.toHaveBeenCalled();
+          });
+
           it("should reject when the user no longer exists", async (): Promise<void> => {
                userRepository.findByUsername.mockResolvedValue(null);
 
-               await expect(userService.updateProfile("testt", { name: "testlagi" })).rejects.toBeInstanceOf(ErrUserNotFound);
+               await expect(userService.updateProfile("example", { name: "newname" })).rejects.toBeInstanceOf(ErrUserNotFound);
                expect(userRepository.update).not.toHaveBeenCalled();
           });
 
@@ -106,32 +134,30 @@ describe("UserService", (): void => {
                userRepository.findByUsername.mockResolvedValue(user);
                userRepository.update.mockResolvedValue(user);
 
-               await userService.updateProfile("testt", { password: "Newpass", old_password: "Testt" });
+               await userService.updateProfile("example", { password: "NewPass123", old_password: "Password123" });
 
                const [username, data] = userRepository.update.mock.calls[0];
-               expect(username).toBe("testt");
-               expect(data.password).not.toBe("Newpass");
-               expect(await bcrypt.compare("Newpass", data.password as string)).toBe(true);
+               expect(username).toBe("example");
+               expect(data.password).not.toBe("NewPass123");
+               expect(await bcrypt.compare("NewPass123", data.password!)).toBe(true);
           });
 
           it("should reject a password change when the old password is wrong", async (): Promise<void> => {
                userRepository.findByUsername.mockResolvedValue(user);
 
-               await expect(userService.updateProfile("testt", { password: "Newpass", old_password: "Wrongpass" }))
-                    .rejects.toBeInstanceOf(ErrUserWrongPassword);
-               await expect(userService.updateProfile("testt", { password: "Newpass" }))
-                    .rejects.toBeInstanceOf(ErrUserWrongPassword);
+               await expect(userService.updateProfile("example", { password: "NewPass123", old_password: "WrongPassword1" }))
+                    .rejects.toBeInstanceOf(ErrUserIncorrectPassword);
                expect(userRepository.update).not.toHaveBeenCalled();
           });
 
           it("should not touch the password when only the name changes", async (): Promise<void> => {
                userRepository.findByUsername.mockResolvedValue(user);
-               userRepository.update.mockResolvedValue({ ...user, name: "testlagi" });
+               userRepository.update.mockResolvedValue({ ...user, name: "newname" });
 
-               const response = await userService.updateProfile("testt", { name: "testlagi" });
+               const response = await userService.updateProfile("example", { name: "newname" });
 
-               expect(userRepository.update).toHaveBeenCalledWith("testt", { name: "testlagi", password: undefined });
-               expect(response).toEqual({ username: "testt", name: "testlagi" });
+               expect(userRepository.update).toHaveBeenCalledWith("example", { name: "newname", password: undefined });
+               expect(response).toEqual({ username: "example", name: "newname" });
           });
 
      });

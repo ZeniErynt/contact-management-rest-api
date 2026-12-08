@@ -63,6 +63,7 @@ export class ContactRules {
           phone: z.string().max(20).optional()
      });
 
+     // A PUT replaces the whole contact, so first_name is required here too
      public static readonly update: ZodType<ContactUpdateRequest> = z.object({
           first_name: z.string().min(1).max(100),
           last_name: z.string().min(1).max(100).optional(),
@@ -70,6 +71,7 @@ export class ContactRules {
           phone: z.string().max(20).optional()
      });
 
+     // Query strings are always text, so page and size are coerced to numbers
      public static readonly search: ZodType<ContactSearchRequest, ZodTypeDef, unknown> = z.object({
           name: z.string().min(1).optional(),
           phone: z.string().min(1).optional(),
@@ -81,12 +83,8 @@ export class ContactRules {
 }
 
 // Domain Error
-export class ErrContact extends Error {
+export class ErrContact extends Error {}
 
-     public constructor(public message: string, public errors: string) {
-          super(message);
-     }
-
-}
+export class ErrContactInvalidRequest extends ErrContact {}
 
 export class ErrContactNotFound extends ErrContact {}

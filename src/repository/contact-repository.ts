@@ -9,16 +9,16 @@ export class ContactRepository {
           return this.prismaClient.contact.create({ data: { ...data, username } });
      }
 
-     public findByIdAndOwner(contactId: number, username: string): Promise<Contact | null> {
+     public findByOwnerAndId(username: string, contactId: number): Promise<Contact | null> {
           return this.prismaClient.contact.findFirst({ where: { id: contactId, username } });
      }
 
-     public update(contactId: number, username: string, data: ContactUpdateRequest): Promise<Contact> {
+     public update(username: string, contactId: number, data: ContactUpdateRequest): Promise<Contact> {
           return this.prismaClient.contact.update({ where: { id: contactId, username }, data });
      }
 
      // Addresses have no cascade delete in the schema, so remove them in the same transaction
-     public async deleteWithAddresses(contactId: number, username: string): Promise<Contact> {
+     public async deleteWithAddresses(username: string, contactId: number): Promise<Contact> {
           const [, contact] = await this.prismaClient.$transaction([
                this.prismaClient.address.deleteMany({ where: { contact_id: contactId } }),
                this.prismaClient.contact.delete({ where: { id: contactId, username } })

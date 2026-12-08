@@ -49,6 +49,7 @@ export class AddressRules {
           postal_code: z.string().min(1).max(10).optional()
      });
 
+     // A PUT replaces the whole address, so country is required here too
      public static readonly update: ZodType<AddressUpdateRequest> = z.object({
           country: z.string().min(1).max(100),
           city: z.string().min(1).max(100).optional(),
@@ -60,12 +61,8 @@ export class AddressRules {
 }
 
 // Domain Error
-export class ErrAddress extends Error {
+export class ErrAddress extends Error {}
 
-     public constructor(public message: string, public errors: string) {
-          super(message);
-     }
-
-}
+export class ErrAddressInvalidRequest extends ErrAddress {}
 
 export class ErrAddressNotFound extends ErrAddress {}

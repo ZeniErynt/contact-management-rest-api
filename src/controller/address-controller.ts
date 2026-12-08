@@ -1,13 +1,11 @@
 import { NextFunction, Response } from "express";
 import { AddressService } from "../service/address-service";
 import { AuthRequest } from "../middleware/auth-middleware";
-import { json } from "./response";
-import { validate } from "./request";
+import { success } from "./response";
 import {
      AddressCreateRequest,
      AddressResponse,
-     AddressUpdateRequest,
-     AddressRules
+     AddressUpdateRequest
 } from "../model/address";
 
 export class AddressController {
@@ -16,13 +14,13 @@ export class AddressController {
 
      public async createAddress(req: AuthRequest, res: Response, next: NextFunction): Promise<void> {
           try {
-               const request: AddressCreateRequest = validate(AddressRules.create, req.body);
+               const request: AddressCreateRequest = req.body;
 
                const address: AddressResponse = await this.addressService.createAddress(
                     req.username!, Number(req.params.contactId), request
                );
 
-               json(res, 200, "Address created successfully", address, {});
+               success(res, 201, "Address created", address);
           } catch (err) {
                next(err);
           }
@@ -34,7 +32,7 @@ export class AddressController {
                     req.username!, Number(req.params.contactId), Number(req.params.addressId)
                );
 
-               json(res, 200, "Address retrieved successfully", address, {});
+               success(res, 200, "Address retrieved", address);
           } catch (err) {
                next(err);
           }
@@ -42,13 +40,13 @@ export class AddressController {
 
      public async updateAddress(req: AuthRequest, res: Response, next: NextFunction): Promise<void> {
           try {
-               const request: AddressUpdateRequest = validate(AddressRules.update, req.body);
+               const request: AddressUpdateRequest = req.body;
 
                const address: AddressResponse = await this.addressService.updateAddress(
                     req.username!, Number(req.params.contactId), Number(req.params.addressId), request
                );
 
-               json(res, 200, "Address updated successfully", address, {});
+               success(res, 200, "Address updated", address);
           } catch (err) {
                next(err);
           }
@@ -56,11 +54,11 @@ export class AddressController {
 
      public async deleteAddress(req: AuthRequest, res: Response, next: NextFunction): Promise<void> {
           try {
-               await this.addressService.deleteAddress(
+               const address: AddressResponse = await this.addressService.deleteAddress(
                     req.username!, Number(req.params.contactId), Number(req.params.addressId)
                );
 
-               json(res, 200, "Address removed successfully", "OK", {});
+               success(res, 200, "Address deleted", address);
           } catch (err) {
                next(err);
           }
@@ -72,7 +70,7 @@ export class AddressController {
                     req.username!, Number(req.params.contactId)
                );
 
-               json(res, 200, "Addresses retrieved successfully", addresses, {});
+               success(res, 200, "Addresses retrieved", addresses);
           } catch (err) {
                next(err);
           }

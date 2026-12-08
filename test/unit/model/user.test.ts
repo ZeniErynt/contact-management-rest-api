@@ -6,22 +6,33 @@ describe("UserRules", (): void => {
 
      it("should strip fields that are not in the register schema", (): void => {
           const request = UserRules.register.parse({
-               username: "testt", name: "testt", password: "Testt",
+               username: "example", name: "example", password: "Password123",
                contacts: { create: { first_name: "injected" } }
           });
 
-          expect(request).toEqual({ username: "testt", name: "testt", password: "Testt" });
+          expect(request).toEqual({ username: "example", name: "example", password: "Password123" });
      });
 
-     it("should reject an invalid register request", (): void => {
-          const result = UserRules.register.safeParse({ username: "", name: "", password: "" });
-
-          expect(result.success).toBe(false);
-          expect((result as { error: ZodError }).error.issues).toHaveLength(4);
+     it("should reject a register request with invalid fields", (): void => {
+          expect(() => UserRules.register.parse({ username: "", name: "", password: "" })).toThrow(ZodError);
      });
 
-     it("should reject a password that does not start with a letter", (): void => {
-          expect(() => UserRules.login.parse({ username: "testt", password: "12345" })).toThrow(ZodError);
+     it("should require new passwords to have 8 characters, a letter, and a number", (): void => {
+          const register = (password: string) => UserRules.register.parse({ username: "example", name: "example", password });
+
+          expect(() => register("Pass123")).toThrow(ZodError);
+          expect(() => register("Password")).toThrow(ZodError);
+          expect(() => register("12345678")).toThrow(ZodError);
+          expect(register("123Password").password).toBe("123Password");
+     });
+
+     it("should reject new passwords longer than 72 characters", (): void => {
+          expect(() => UserRules.update.parse({ password: "a1" + "b".repeat(71), old_password: "x" })).toThrow(ZodError);
+     });
+
+     it("should not apply the password policy when logging in", (): void => {
+          expect(UserRules.login.parse({ username: "example", password: "old" }).password).toBe("old");
+          expect(() => UserRules.login.parse({ username: "example", password: "" })).toThrow(ZodError);
      });
 
      it("should allow an empty update and strip unknown fields", (): void => {
@@ -29,11 +40,8 @@ describe("UserRules", (): void => {
      });
 
      it("should require the old password when changing the password", (): void => {
-          const result = UserRules.update.safeParse({ password: "Newpass" });
-
-          expect(result.success).toBe(false);
-          expect((result as { error: ZodError }).error.issues[0].path).toEqual(["old_password"]);
-          expect(UserRules.update.safeParse({ password: "Newpass", old_password: "Testt" }).success).toBe(true);
+          expect(UserRules.update.safeParse({ password: "NewPass123" }).success).toBe(false);
+          expect(UserRules.update.safeParse({ password: "NewPass123", old_password: "Password123" }).success).toBe(true);
      });
 
 });
@@ -41,9 +49,9 @@ describe("UserRules", (): void => {
 describe("toUserResponse", (): void => {
 
      it("should not expose the password", (): void => {
-          const user: User = { username: "testt", name: "testt", password: "hash" };
+          const user: User = { username: "example", name: "example", password: "hash" };
 
-          expect(toUserResponse(user)).toEqual({ username: "testt", name: "testt" });
+          expect(toUserResponse(user)).toEqual({ username: "example", name: "example" });
      });
 
 });

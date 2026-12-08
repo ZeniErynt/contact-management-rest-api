@@ -31,7 +31,7 @@ describe("POST /api/v1/contacts/:contactId/addresses", (): void => {
                     street: "Jl. Sindang sana 7777", postal_code: "52156"
                });
 
-          expect(response.statusCode).toBe(200);
+          expect(response.statusCode).toBe(201);
           expect(response.body.data).toEqual({
                id: expect.any(Number), country: "Indonesia", city: "Makasar", province: "Jawa Barat",
                street: "Jl. Sindang sana 7777", postal_code: "52156"
@@ -46,7 +46,7 @@ describe("POST /api/v1/contacts/:contactId/addresses", (): void => {
                .set("Cookie", await TestUtil.login())
                .send({ country: "Indonesia", id: 999999, contact_id: secondContact.id, foo: "bar" });
 
-          expect(response.statusCode).toBe(200);
+          expect(response.statusCode).toBe(201);
           expect(response.body.data.id).not.toBe(999999);
 
           const address = await prismaClient.address.findUnique({ where: { id: response.body.data.id } });
@@ -60,7 +60,7 @@ describe("POST /api/v1/contacts/:contactId/addresses", (): void => {
                .send({ country: "", postal_code: "12345678901" });
 
           expect(response.statusCode).toBe(400);
-          expect(response.body.errors).toBeDefined();
+          expect(response.body.message).toBe("Country, city, province, street, or postal code is invalid");
      });
 
      it("should reject if contact is owned by another user", async (): Promise<void> => {
@@ -72,7 +72,7 @@ describe("POST /api/v1/contacts/:contactId/addresses", (): void => {
                .send({ country: "Indonesia" });
 
           expect(response.statusCode).toBe(404);
-          expect(response.body.errors).toBe("Contact not found");
+          expect(response.body.message).toBe("Contact not found");
           expect(await prismaClient.address.count({ where: { contact_id: otherContact.id } })).toBe(0);
      });
 
@@ -83,7 +83,7 @@ describe("POST /api/v1/contacts/:contactId/addresses", (): void => {
                .send({ country: "Indonesia" });
 
           expect(response.statusCode).toBe(401);
-          expect(response.body.errors).toBe("Missing or invalid token");
+          expect(response.body).toEqual({ success: false, message: "Missing or invalid login token", data: {} });
      });
 
 });
@@ -112,7 +112,7 @@ describe("GET /api/v1/contacts/:contactId/addresses/:addressId", (): void => {
                .set("Cookie", await TestUtil.login());
 
           expect(response.statusCode).toBe(404);
-          expect(response.body.errors).toBe("Address not found");
+          expect(response.body.message).toBe("Address not found");
      });
 
      it("should reject if address belongs to another contact", async (): Promise<void> => {
@@ -124,7 +124,7 @@ describe("GET /api/v1/contacts/:contactId/addresses/:addressId", (): void => {
                .set("Cookie", await TestUtil.login());
 
           expect(response.statusCode).toBe(404);
-          expect(response.body.errors).toBe("Address not found");
+          expect(response.body.message).toBe("Address not found");
      });
 
      it("should reject if contact is owned by another user", async (): Promise<void> => {
@@ -136,7 +136,7 @@ describe("GET /api/v1/contacts/:contactId/addresses/:addressId", (): void => {
                .set("Cookie", await TestUtil.login());
 
           expect(response.statusCode).toBe(404);
-          expect(response.body.errors).toBe("Contact not found");
+          expect(response.body.message).toBe("Contact not found");
      });
 
 });
@@ -200,7 +200,7 @@ describe("PUT /api/v1/contacts/:contactId/addresses/:addressId", (): void => {
                .send({ country: "" });
 
           expect(response.statusCode).toBe(400);
-          expect(response.body.errors).toBeDefined();
+          expect(response.body.message).toBe("Country, city, province, street, or postal code is invalid");
      });
 
      it("should update without a street", async (): Promise<void> => {
@@ -225,7 +225,7 @@ describe("PUT /api/v1/contacts/:contactId/addresses/:addressId", (): void => {
                .send({ country: "Malaysia", street: "Jalan Ampang" });
 
           expect(response.statusCode).toBe(404);
-          expect(response.body.errors).toBe("Address not found");
+          expect(response.body.message).toBe("Address not found");
      });
 
 });
@@ -240,7 +240,14 @@ describe("DELETE /api/v1/contacts/:contactId/addresses/:addressId", (): void => 
                .set("Cookie", await TestUtil.login());
 
           expect(response.statusCode).toBe(200);
-          expect(response.body.data).toBe("OK");
+          expect(response.body).toEqual({
+               success: true,
+               message: "Address deleted",
+               data: {
+                    id: address.id, country: "Indonesia", city: "Semarang", province: "Jawa Barat",
+                    street: "Jl. Sindang sana 7777", postal_code: "52156"
+               }
+          });
           expect(await prismaClient.address.findUnique({ where: { id: address.id } })).toBeNull();
      });
 
@@ -264,7 +271,7 @@ describe("DELETE /api/v1/contacts/:contactId/addresses/:addressId", (): void => 
                .set("Cookie", await TestUtil.login());
 
           expect(response.statusCode).toBe(404);
-          expect(response.body.errors).toBe("Address not found");
+          expect(response.body.message).toBe("Address not found");
      });
 
 });
@@ -301,7 +308,7 @@ describe("GET /api/v1/contacts/:contactId/addresses", (): void => {
                .set("Cookie", await TestUtil.login());
 
           expect(response.statusCode).toBe(404);
-          expect(response.body.errors).toBe("Contact not found");
+          expect(response.body.message).toBe("Contact not found");
      });
 
 });

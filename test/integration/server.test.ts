@@ -9,7 +9,7 @@ describe("unknown routes", (): void => {
           expect(response.statusCode).toBe(404);
           expect(response.headers["content-type"]).toMatch(/application\/json/);
           expect(response.body).toEqual({
-               success: false, message: "Route not found", errors: "Cannot GET /api/v1/nope", data: {}
+               success: false, message: "Route GET /api/v1/nope not found", data: {}
           });
      });
 

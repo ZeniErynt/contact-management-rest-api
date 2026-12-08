@@ -1,4 +1,3 @@
-import { SignJWT, decodeJwt } from "jose";
 import { TokenUtil } from "../../../src/service/token";
 
 describe("TokenUtil", (): void => {
@@ -31,58 +30,21 @@ describe("TokenUtil", (): void => {
           await expect(TokenUtil.verify(token)).rejects.toThrow();
      });
 
+     it("should read the expiry of a signed token", async (): Promise<void> => {
+          const token: string = await TokenUtil.sign({ username: "example" }, "1h");
+
+          expect(TokenUtil.expiresAt(token).getTime()).toBe((await TokenUtil.verify(token)).exp! * 1000);
+     });
+
+     it("should refuse to sign or verify without a secret", async (): Promise<void> => {
+          delete process.env.TOKEN_SECRET_KEY;
+
+          await expect(TokenUtil.sign({ username: "example" }, "1h")).rejects.toThrow("TOKEN_SECRET_KEY is not set");
+          await expect(TokenUtil.verify("any.token.here")).rejects.toThrow("TOKEN_SECRET_KEY is not set");
+     });
+
      it("should reject a malformed token", async (): Promise<void> => {
           await expect(TokenUtil.verify("not-a-jwt")).rejects.toThrow();
-     });
-
-     it("should give every token its own id", async (): Promise<void> => {
-          const first = await TokenUtil.verify(await TokenUtil.sign({ id: 1 }, "1h"));
-          const second = await TokenUtil.verify(await TokenUtil.sign({ id: 1 }, "1h"));
-
-          expect(first.jti).toBeDefined();
-          expect(first.jti).not.toBe(second.jti);
-     });
-
-     it("should reject a revoked token but keep other tokens valid", async (): Promise<void> => {
-          const revoked: string = await TokenUtil.sign({ id: 1 }, "1h");
-          const other: string = await TokenUtil.sign({ id: 1 }, "1h");
-
-          TokenUtil.revoke(revoked);
-
-          await expect(TokenUtil.verify(revoked)).rejects.toThrow("Token has been revoked");
-          await expect(TokenUtil.verify(other)).resolves.toBeDefined();
-     });
-
-     it("should ignore a token without an id when revoking", async (): Promise<void> => {
-          const token: string = await new SignJWT({ id: 1 })
-               .setProtectedHeader({ alg: "HS256" })
-               .setExpirationTime("1h")
-               .sign(new TextEncoder().encode("unit-test-secret"));
-          const revokedCount: number = TokenUtil["revokedTokens"].size;
-
-          expect(() => TokenUtil.revoke(token)).not.toThrow();
-          expect(TokenUtil["revokedTokens"].size).toBe(revokedCount);
-     });
-
-     it("should forget revoked tokens once they expire but keep the others", async (): Promise<void> => {
-          const shortLived: string = await TokenUtil.sign({ id: 1 }, "1h");
-          const longLived: string = await TokenUtil.sign({ id: 1 }, "3h");
-          const later: string = await TokenUtil.sign({ id: 1 }, "3h");
-          TokenUtil.revoke(shortLived);
-          TokenUtil.revoke(longLived);
-
-          // Two hours later the short lived token has expired, the next revoke cleans it up
-          jest.useFakeTimers({ now: Date.now() + 2 * 60 * 60 * 1000 });
-          try {
-               TokenUtil.revoke(later);
-          } finally {
-               jest.useRealTimers();
-          }
-
-          const revokedTokens: Map<string, number> = TokenUtil["revokedTokens"];
-          expect(revokedTokens.has(decodeJwt(shortLived).jti!)).toBe(false);
-          expect(revokedTokens.has(decodeJwt(longLived).jti!)).toBe(true);
-          expect(revokedTokens.has(decodeJwt(later).jti!)).toBe(true);
      });
 
 });

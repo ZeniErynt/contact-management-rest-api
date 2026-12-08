@@ -1,20 +1,24 @@
 {
-  "name": "contact-management-system",
+  "name": "contact-management-rest-api",
   "version": "1.0.0",
-  "description": "Contact Management System API",
-  "main": "index.js",
+  "description": "Contact management RESTful API built with TypeScript, Express, and Prisma",
+  "main": "dist/server.js",
   "scripts": {
+    "build": "tsc",
+    "start": "node dist/server.js",
+    "typecheck": "tsc --noEmit -p . && tsc --noEmit -p test",
     "test": "jest --runInBand",
     "test:unit": "jest test/unit",
     "test:integration": "jest --runInBand test/integration",
-    "test:coverage": "jest --runInBand --coverage --collectCoverageFrom='src/**/*.ts'",
-    "build": "tsc",
-    "start": "node dist/server.js"
+    "test:coverage": "jest --runInBand --coverage"
   },
   "jest": {
     "transform": {
       "^.+\\.[t|j]sx?$": "babel-jest"
-    }
+    },
+    "collectCoverageFrom": [
+      "src/**/*.ts"
+    ]
   },
   "author": "Muhammad Zaini Gunanda",
   "license": "ISC",

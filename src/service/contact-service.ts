@@ -1,78 +1,81 @@
 import { Contact } from "@prisma/client";
 import { ContactRepository } from "../repository/contact-repository";
-import { UserRepository } from "../repository/user-repository";
-import { ErrUserNotFound } from "../model/user";
 import {
      ContactCreateRequest,
      ContactResponse,
      ContactSearchRequest,
      ContactUpdateRequest,
      Paginated,
+     ContactRules,
      toContactResponse,
+     ErrContactInvalidRequest,
      ErrContactNotFound
 } from "../model/contact";
 
 export class ContactService {
 
-     public constructor(
-          private readonly contactRepository: ContactRepository,
-          private readonly userRepository: UserRepository
-     ) {}
+     public constructor(private readonly contactRepository: ContactRepository) {}
 
      public async createContact(username: string, req: ContactCreateRequest): Promise<ContactResponse> {
-          // The token can outlive its user, so check before the insert hits the foreign key
-          const userCount: number = await this.userRepository.countByUsername(username);
-          if (userCount == 0) {
-               throw new ErrUserNotFound("Rejected to create a contact", "User not found");
+          const result = ContactRules.create.safeParse(req);
+          if (!result.success) {
+               throw new ErrContactInvalidRequest("First name, last name, email, or phone is invalid");
           }
 
-          const contact: Contact = await this.contactRepository.create(username, req);
-
+          const contact: Contact = await this.contactRepository.create(username, result.data);
           return toContactResponse(contact);
      }
 
      public async getContactById(username: string, contactId: number): Promise<ContactResponse> {
-          const contact: Contact = await this.findContactOrThrow(username, contactId);
-
+          const contact: Contact | null = await this.contactRepository.findByOwnerAndId(username, contactId);
+          if (!contact) {
+               throw new ErrContactNotFound("Contact not found");
+          }
           return toContactResponse(contact);
      }
 
      public async updateContact(username: string, contactId: number, req: ContactUpdateRequest): Promise<ContactResponse> {
-          const existingContact: Contact = await this.findContactOrThrow(username, contactId);
+          const result = ContactRules.update.safeParse(req);
+          if (!result.success) {
+               throw new ErrContactInvalidRequest("First name, last name, email, or phone is invalid");
+          }
 
-          const contact: Contact = await this.contactRepository.update(existingContact.id, username, req);
+          const existingContact: Contact | null = await this.contactRepository.findByOwnerAndId(username, contactId);
+          if (!existingContact) {
+               throw new ErrContactNotFound("Contact not found");
+          }
 
+          const contact: Contact = await this.contactRepository.update(username, contactId, result.data);
           return toContactResponse(contact);
      }
 
      public async deleteContact(username: string, contactId: number): Promise<ContactResponse> {
-          const existingContact: Contact = await this.findContactOrThrow(username, contactId);
+          const existingContact: Contact | null = await this.contactRepository.findByOwnerAndId(username, contactId);
+          if (!existingContact) {
+               throw new ErrContactNotFound("Contact not found");
+          }
 
-          const contact: Contact = await this.contactRepository.deleteWithAddresses(existingContact.id, username);
-
+          const contact: Contact = await this.contactRepository.deleteWithAddresses(username, contactId);
           return toContactResponse(contact);
      }
 
      public async searchContacts(username: string, req: ContactSearchRequest): Promise<Paginated<ContactResponse>> {
-          const contacts: Contact[] = await this.contactRepository.search(username, req);
-          const total: number = await this.contactRepository.countSearch(username, req);
+          const result = ContactRules.search.safeParse(req);
+          if (!result.success) {
+               throw new ErrContactInvalidRequest("Name, email, phone, page, or size is invalid");
+          }
+
+          const contacts: Contact[] = await this.contactRepository.search(username, result.data);
+          const total: number = await this.contactRepository.countSearch(username, result.data);
 
           return {
                data: contacts.map(toContactResponse),
                paging: {
-                    size: req.size,
-                    total_page: Math.ceil(total / req.size),
-                    current_page: req.page
+                    size: result.data.size,
+                    total_page: Math.ceil(total / result.data.size),
+                    current_page: result.data.page
                }
           };
-     }
-
-     private async findContactOrThrow(username: string, contactId: number): Promise<Contact> {
-          const contact: Contact | null = await this.contactRepository.findByIdAndOwner(contactId, username);
-          if (!contact) {
-               throw new ErrContactNotFound("Rejected to find a contact", "Contact not found");
-          }
-          return contact;
      }
 
 }

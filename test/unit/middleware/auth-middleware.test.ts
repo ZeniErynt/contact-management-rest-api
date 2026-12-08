@@ -27,6 +27,7 @@ describe("authMiddleware", (): void => {
           await authMiddleware(mockRequest(), res, next);
 
           expect(res.status).toHaveBeenCalledWith(401);
+          expect(res.json).toHaveBeenCalledWith({ success: false, message: "Missing or invalid login token", data: {} });
           expect(next).not.toHaveBeenCalled();
      });
 
@@ -49,12 +50,13 @@ describe("authMiddleware", (): void => {
           expect(next).not.toHaveBeenCalled();
      });
 
-     it("should respond 401 when the token was revoked by logout", async (): Promise<void> => {
-          const token: string = await TokenUtil.sign({ username: "testt", name: "testt" }, "1h");
-          TokenUtil.revoke(token);
+     it("should respond 401 when the token is signed with another secret", async (): Promise<void> => {
+          process.env.TOKEN_SECRET_KEY = "attacker-secret";
+          const forgedToken: string = await TokenUtil.sign({ username: "testt" }, "1h");
+          process.env.TOKEN_SECRET_KEY = "unit-test-secret";
           const res: Response = mockResponse();
 
-          await authMiddleware(mockRequest(token), res, next);
+          await authMiddleware(mockRequest(forgedToken), res, next);
 
           expect(res.status).toHaveBeenCalledWith(401);
           expect(next).not.toHaveBeenCalled();

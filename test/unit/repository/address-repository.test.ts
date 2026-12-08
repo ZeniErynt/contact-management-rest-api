@@ -18,7 +18,7 @@ describe("AddressRepository", (): void => {
      });
 
      it("should scope find and list to the contact", async (): Promise<void> => {
-          await addressRepository.findByIdAndContact(10, 1);
+          await addressRepository.findByContactAndId(1, 10);
           await addressRepository.findAllByContact(1);
 
           expect(prismaAddress.findFirst).toHaveBeenCalledWith({ where: { id: 10, contact_id: 1 } });
@@ -26,8 +26,9 @@ describe("AddressRepository", (): void => {
      });
 
      it("should scope update and delete to the contact", async (): Promise<void> => {
-          await addressRepository.update(10, 1, { country: "Indonesia", street: "Jl. Sindang" });
-          await addressRepository.delete(10, 1);
+          await addressRepository.update(1, 10, { country: "Indonesia", street: "Jl. Sindang" });
+          prismaAddress.delete.mockResolvedValue({ id: 10 });
+          await expect(addressRepository.delete(1, 10)).resolves.toEqual({ id: 10 });
 
           expect(prismaAddress.update).toHaveBeenCalledWith({
                where: { id: 10, contact_id: 1 }, data: { country: "Indonesia", street: "Jl. Sindang" }
