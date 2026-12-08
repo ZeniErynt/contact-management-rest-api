@@ -291,6 +291,24 @@ describe("GET /api/v1/contacts/search", (): void => {
           expect(response.body.data.paging).toEqual({ size: 1, total_page: 3, current_page: 2 });
      });
 
+     it("should page through the contacts in id order without repeats", async (): Promise<void> => {
+          await TestUtil.createContact();
+          await TestUtil.createContact();
+          const cookie: string = await TestUtil.login();
+
+          const ids: number[] = [];
+          for (const page of [1, 2, 3]) {
+               const response: Response = await supertest(app)
+                    .get("/api/v1/contacts/search")
+                    .set("Cookie", cookie)
+                    .query({ page, size: 1 });
+               ids.push(response.body.data.data[0].id);
+          }
+
+          expect(ids).toEqual([...ids].sort((a, b) => a - b));
+          expect(new Set(ids).size).toBe(3);
+     });
+
      it("should return an empty list if nothing matches", async (): Promise<void> => {
           const response: Response = await supertest(app)
                .get("/api/v1/contacts/search")

@@ -1,6 +1,6 @@
 import { NextFunction, Request, Response } from "express";
 import { z } from "zod";
-import { errorMiddleware } from "../../../src/middleware/error-middleware";
+import { errorMiddleware, notFoundMiddleware } from "../../../src/middleware/error-middleware";
 import { ErrUserAlreadyExists, ErrUserInvalidCredentials, ErrUserNotFound, ErrUserWrongPassword } from "../../../src/model/user";
 import { ErrContactNotFound } from "../../../src/model/contact";
 import { ErrAddressNotFound } from "../../../src/model/address";
@@ -57,13 +57,43 @@ describe("errorMiddleware", (): void => {
           }
      });
 
-     it("should respond 500 for an unknown error", (): void => {
+     it("should respond 400 for a malformed json body", (): void => {
           const res: Response = mockResponse();
 
-          errorMiddleware(new Error("boom"), req, res, next);
+          errorMiddleware(new SyntaxError("Unexpected end of JSON input"), req, res, next);
+
+          expect(res.status).toHaveBeenCalledWith(400);
+          expect(jest.mocked(res.json).mock.calls[0][0]).toMatchObject({
+               message: "Invalid request body", errors: "Unexpected end of JSON input"
+          });
+     });
+
+     it("should respond 500 and log an unknown error", (): void => {
+          const res: Response = mockResponse();
+          const error: Error = new Error("boom");
+          const consoleError = jest.spyOn(console, "error").mockImplementation((): void => {});
+
+          errorMiddleware(error, req, res, next);
 
           expect(res.status).toHaveBeenCalledWith(500);
           expect(res.json).toHaveBeenCalledTimes(1);
+          expect(consoleError).toHaveBeenCalledWith(error);
+          consoleError.mockRestore();
+     });
+
+});
+
+describe("notFoundMiddleware", (): void => {
+
+     it("should respond 404 in the usual json format", (): void => {
+          const res: Response = mockResponse();
+
+          notFoundMiddleware({ method: "GET", path: "/api/v1/nope" } as Request, res);
+
+          expect(res.status).toHaveBeenCalledWith(404);
+          expect(jest.mocked(res.json).mock.calls[0][0]).toEqual({
+               success: false, message: "Route not found", errors: "Cannot GET /api/v1/nope", data: {}
+          });
      });
 
 });

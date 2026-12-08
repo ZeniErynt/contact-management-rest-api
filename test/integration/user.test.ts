@@ -18,6 +18,16 @@ describe("POST /api/v1/users/register", (): void => {
           expect(response.body.data).toEqual({ username: "testt", name: "testt" });
      });
 
+     it("should reject a malformed json body with 400", async (): Promise<void> => {
+          const response: Response = await supertest(app)
+               .post("/api/v1/users/register")
+               .set("Content-Type", "application/json")
+               .send('{"username":');
+
+          expect(response.statusCode).toBe(400);
+          expect(response.body.message).toBe("Invalid request body");
+     });
+
      it("should ignore fields that are not part of the request", async (): Promise<void> => {
           const response: Response = await supertest(app)
                .post("/api/v1/users/register")

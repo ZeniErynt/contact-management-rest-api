@@ -32,8 +32,11 @@ services:
       DATABASE_URL: mysql://root:root@db:3306/contact_management
       TOKEN_SECRET_KEY: ${TOKEN_SECRET_KEY:?set TOKEN_SECRET_KEY in .env}
       EXPIRES_IN: ${EXPIRES_IN:-1h}
+      # The container must listen on all interfaces so the published port reaches it
+      HOST: 0.0.0.0
+      PORT: ${PORT:-3000}
     ports:
-      - "3000:3000"
+      - "${PORT:-3000}:${PORT:-3000}"
     depends_on:
       migrate:
         condition: service_completed_successfully

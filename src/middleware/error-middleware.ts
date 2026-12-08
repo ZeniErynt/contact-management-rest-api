@@ -38,5 +38,16 @@ export function errorMiddleware(err: Error, req: Request, res: Response, next: N
           return;
      }
 
+     // express.json() throws a SyntaxError when the body is not valid JSON
+     if (err instanceof SyntaxError) {
+          json(res, 400, "Invalid request body", {}, err.message);
+          return;
+     }
+
+     console.error(err);
      json(res, 500, "Internal server error", {}, "Internal server error");
+}
+
+export function notFoundMiddleware(req: Request, res: Response): void {
+     json(res, 404, "Route not found", {}, `Cannot ${req.method} ${req.path}`);
 }

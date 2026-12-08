@@ -12,15 +12,16 @@ import { UserController } from "./controller/user-controller";
 import { ContactController } from "./controller/contact-controller";
 import { AddressController } from "./controller/address-controller";
 import { authMiddleware } from "./middleware/auth-middleware";
-import { errorMiddleware } from "./middleware/error-middleware";
+import { errorMiddleware, notFoundMiddleware } from "./middleware/error-middleware";
 
 dotenv.config();
 
 export const prismaClient: PrismaClient = new PrismaClient({
-     errorFormat: "pretty", log: [ "info", "query", "error", "warn" ]
+     errorFormat: "pretty", log: [ "warn", "error" ]
 });
 
 export const app: Application = express();
+app.disable("x-powered-by");
 app.use(express.json());
 app.use(cookieParser());
 
@@ -63,10 +64,14 @@ addressRouter.get("/:addressId(\\d+)", addressController.getAddressById.bind(add
 addressRouter.put("/:addressId(\\d+)", addressController.updateAddress.bind(addressController));
 addressRouter.delete("/:addressId(\\d+)", addressController.deleteAddress.bind(addressController));
 
+app.use(notFoundMiddleware);
 app.use(errorMiddleware);
 
 if (require.main === module) {
-     app.listen(3000, (): void => {
-          console.info("Server running on port 3000");
+     const host: string = process.env.HOST || "0.0.0.0";
+     const port: number = Number(process.env.PORT) || 3000;
+
+     app.listen(port, host, (): void => {
+          console.info(`Server running on http://${host}:${port}`);
      });
 }

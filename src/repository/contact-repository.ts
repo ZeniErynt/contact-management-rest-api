@@ -29,6 +29,8 @@ export class ContactRepository {
      public search(username: string, req: ContactSearchRequest): Promise<Contact[]> {
           return this.prismaClient.contact.findMany({
                where: this.searchFilter(username, req),
+               // A stable order, otherwise MySQL may return a contact on two pages or on none
+               orderBy: { id: "asc" },
                skip: (req.page - 1) * req.size,
                take: req.size
           });

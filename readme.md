@@ -42,6 +42,7 @@ cp .env.example .env
 openssl rand -hex 32
 
 # Start MySQL, run the database migrations, and start the API on http://localhost:3000
+# (set PORT in .env to use another port)
 # DATABASE_URL is set by docker-compose.yml, no need to change it in .env
 docker compose up -d --build
 
@@ -78,6 +79,7 @@ npx prisma migrate deploy
 npx prisma generate
 
 # Compile the project and start the server on http://localhost:3000
+# (set HOST and PORT in .env to change where it listens)
 npm run build
 npm run start
 ```

@@ -58,14 +58,14 @@ describe("ContactRepository", (): void => {
                     { email: { contains: "gmail" } }
                ]
           };
-          expect(prismaContact.findMany).toHaveBeenCalledWith({ where, skip: 2, take: 2 });
+          expect(prismaContact.findMany).toHaveBeenCalledWith({ where, orderBy: { id: "asc" }, skip: 2, take: 2 });
           expect(prismaContact.count).toHaveBeenCalledWith({ where });
      });
 
      it("should only filter by owner when no search field is given", async (): Promise<void> => {
           await contactRepository.search("testt", { page: 1, size: 10 });
 
-          expect(prismaContact.findMany).toHaveBeenCalledWith({ where: { username: "testt", AND: [] }, skip: 0, take: 10 });
+          expect(prismaContact.findMany).toHaveBeenCalledWith({ where: { username: "testt", AND: [] }, orderBy: { id: "asc" }, skip: 0, take: 10 });
      });
 
 });
