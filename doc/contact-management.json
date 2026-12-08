@@ -2,7 +2,7 @@
      "openapi": "3.0.3",
      "info": {
           "title": "Contact Management System RESTful API - Contact",
-          "description": "Contacts owned by the logged in user. Contacts of other users are reported as not found.",
+          "description": "Contacts owned by the logged in user. Contacts of other users are reported as not found.\n\nEvery response uses the same JSON envelope: success, message, data and errors. A request body that is not valid JSON is rejected with 400 \"Invalid request body\", and an unknown route, or a path id that is not a number, returns 404 \"Route not found\".",
           "version": "1.0",
           "contact": {
                "name": "Muhammad Zaini Gunanda",
@@ -11,8 +11,18 @@
      },
      "servers": [
           {
-               "url": "http://localhost:3000",
-               "description": "Local server (docker compose or npm run start)"
+               "url": "http://{host}:{port}",
+               "description": "Local server (docker compose or npm run start)",
+               "variables": {
+                    "host": {
+                         "default": "localhost",
+                         "description": "Where the API is reachable, the server binds to HOST from .env (default 0.0.0.0)"
+                    },
+                    "port": {
+                         "default": "3000",
+                         "description": "PORT from .env (default 3000)"
+                    }
+               }
           }
      ],
      "paths": {
@@ -68,26 +78,40 @@
                               }
                          },
                          "400": {
-                              "description": "Bad Request: validation failed",
+                              "description": "Bad Request: validation failed or the body is not valid JSON",
                               "content": {
                                    "application/json": {
                                         "schema": {
                                              "$ref": "#/components/schemas/Error"
                                         },
-                                        "example": {
-                                             "success": false,
-                                             "message": "Validation failed. Please check your input.",
-                                             "errors": [
-                                                  {
-                                                       "path": "first_name",
-                                                       "message": "String must contain at least 1 character(s)"
-                                                  },
-                                                  {
-                                                       "path": "email",
-                                                       "message": "Invalid email"
+                                        "examples": {
+                                             "validation": {
+                                                  "summary": "Validation failed",
+                                                  "value": {
+                                                       "success": false,
+                                                       "message": "Validation failed. Please check your input.",
+                                                       "errors": [
+                                                            {
+                                                                 "path": "first_name",
+                                                                 "message": "String must contain at least 1 character(s)"
+                                                            },
+                                                            {
+                                                                 "path": "email",
+                                                                 "message": "Invalid email"
+                                                            }
+                                                       ],
+                                                       "data": {}
                                                   }
-                                             ],
-                                             "data": {}
+                                             },
+                                             "malformedJson": {
+                                                  "summary": "Body is not valid JSON",
+                                                  "value": {
+                                                       "success": false,
+                                                       "message": "Invalid request body",
+                                                       "errors": "Unexpected end of JSON input",
+                                                       "data": {}
+                                                  }
+                                             }
                                         }
                                    }
                               }
@@ -149,7 +173,7 @@
                          "Contact Management"
                     ],
                     "summary": "Search Contacts",
-                    "description": "Search the logged in user's contacts. Every filter is a partial match and all given filters must match.",
+                    "description": "Search the logged in user's contacts. Every filter is a case-insensitive partial match and all given filters must match; without filters every contact is returned. Results are sorted by id, oldest first. total_page is 0 when nothing matches, and a page past the last one returns an empty list.",
                     "security": [
                          {
                               "cookieAuth": []
@@ -218,32 +242,69 @@
                                         "schema": {
                                              "$ref": "#/components/schemas/ContactSearchResponse"
                                         },
-                                        "example": {
-                                             "success": true,
-                                             "message": "Contacts retrieved successfully",
-                                             "data": {
-                                                  "data": [
-                                                       {
-                                                            "id": 1,
-                                                            "first_name": "Budi",
-                                                            "last_name": "Hartono",
-                                                            "email": "budi@ui.ac.id",
-                                                            "phone": "081234567891"
+                                        "examples": {
+                                             "page": {
+                                                  "summary": "First page",
+                                                  "value": {
+                                                       "success": true,
+                                                       "message": "Contacts retrieved successfully",
+                                                       "data": {
+                                                            "data": [
+                                                                 {
+                                                                      "id": 1,
+                                                                      "first_name": "Budi",
+                                                                      "last_name": "Hartono",
+                                                                      "email": "budi@ui.ac.id",
+                                                                      "phone": "081234567891"
+                                                                 },
+                                                                 {
+                                                                      "id": 2,
+                                                                      "first_name": "Siti",
+                                                                      "last_name": "Aminah",
+                                                                      "email": "siti@example.com"
+                                                                 }
+                                                            ],
+                                                            "paging": {
+                                                                 "size": 10,
+                                                                 "total_page": 1,
+                                                                 "current_page": 1
+                                                            }
                                                        },
-                                                       {
-                                                            "id": 2,
-                                                            "first_name": "Siti",
-                                                            "last_name": "Aminah",
-                                                            "email": "siti@example.com"
-                                                       }
-                                                  ],
-                                                  "paging": {
-                                                       "size": 10,
-                                                       "total_page": 1,
-                                                       "current_page": 1
+                                                       "errors": {}
                                                   }
                                              },
-                                             "errors": {}
+                                             "noMatch": {
+                                                  "summary": "Nothing matches",
+                                                  "value": {
+                                                       "success": true,
+                                                       "message": "Contacts retrieved successfully",
+                                                       "data": {
+                                                            "data": [],
+                                                            "paging": {
+                                                                 "size": 10,
+                                                                 "total_page": 0,
+                                                                 "current_page": 1
+                                                            }
+                                                       },
+                                                       "errors": {}
+                                                  }
+                                             },
+                                             "pastLastPage": {
+                                                  "summary": "Page past the last one",
+                                                  "value": {
+                                                       "success": true,
+                                                       "message": "Contacts retrieved successfully",
+                                                       "data": {
+                                                            "data": [],
+                                                            "paging": {
+                                                                 "size": 10,
+                                                                 "total_page": 1,
+                                                                 "current_page": 5
+                                                            }
+                                                       },
+                                                       "errors": {}
+                                                  }
+                                             }
                                         }
                                    }
                               }
@@ -372,17 +433,31 @@
                               }
                          },
                          "404": {
-                              "description": "Not Found: the contact does not exist or belongs to another user",
+                              "description": "Not Found: the contact does not exist or belongs to another user, or contactId is not a number",
                               "content": {
                                    "application/json": {
                                         "schema": {
                                              "$ref": "#/components/schemas/Error"
                                         },
-                                        "example": {
-                                             "success": false,
-                                             "message": "Rejected to find a contact",
-                                             "errors": "Contact not found",
-                                             "data": {}
+                                        "examples": {
+                                             "contact": {
+                                                  "summary": "Contact not found",
+                                                  "value": {
+                                                       "success": false,
+                                                       "message": "Rejected to find a contact",
+                                                       "errors": "Contact not found",
+                                                       "data": {}
+                                                  }
+                                             },
+                                             "route": {
+                                                  "summary": "contactId is not a number",
+                                                  "value": {
+                                                       "success": false,
+                                                       "message": "Route not found",
+                                                       "errors": "Cannot GET /api/v1/contacts/abc",
+                                                       "data": {}
+                                                  }
+                                             }
                                         }
                                    }
                               }
@@ -456,22 +531,36 @@
                               }
                          },
                          "400": {
-                              "description": "Bad Request: validation failed",
+                              "description": "Bad Request: validation failed or the body is not valid JSON",
                               "content": {
                                    "application/json": {
                                         "schema": {
                                              "$ref": "#/components/schemas/Error"
                                         },
-                                        "example": {
-                                             "success": false,
-                                             "message": "Validation failed. Please check your input.",
-                                             "errors": [
-                                                  {
-                                                       "path": "first_name",
-                                                       "message": "Required"
+                                        "examples": {
+                                             "validation": {
+                                                  "summary": "Validation failed",
+                                                  "value": {
+                                                       "success": false,
+                                                       "message": "Validation failed. Please check your input.",
+                                                       "errors": [
+                                                            {
+                                                                 "path": "first_name",
+                                                                 "message": "Required"
+                                                            }
+                                                       ],
+                                                       "data": {}
                                                   }
-                                             ],
-                                             "data": {}
+                                             },
+                                             "malformedJson": {
+                                                  "summary": "Body is not valid JSON",
+                                                  "value": {
+                                                       "success": false,
+                                                       "message": "Invalid request body",
+                                                       "errors": "Unexpected end of JSON input",
+                                                       "data": {}
+                                                  }
+                                             }
                                         }
                                    }
                               }
@@ -493,17 +582,31 @@
                               }
                          },
                          "404": {
-                              "description": "Not Found: the contact does not exist or belongs to another user",
+                              "description": "Not Found: the contact does not exist or belongs to another user, or contactId is not a number",
                               "content": {
                                    "application/json": {
                                         "schema": {
                                              "$ref": "#/components/schemas/Error"
                                         },
-                                        "example": {
-                                             "success": false,
-                                             "message": "Rejected to find a contact",
-                                             "errors": "Contact not found",
-                                             "data": {}
+                                        "examples": {
+                                             "contact": {
+                                                  "summary": "Contact not found",
+                                                  "value": {
+                                                       "success": false,
+                                                       "message": "Rejected to find a contact",
+                                                       "errors": "Contact not found",
+                                                       "data": {}
+                                                  }
+                                             },
+                                             "route": {
+                                                  "summary": "contactId is not a number",
+                                                  "value": {
+                                                       "success": false,
+                                                       "message": "Route not found",
+                                                       "errors": "Cannot GET /api/v1/contacts/abc",
+                                                       "data": {}
+                                                  }
+                                             }
                                         }
                                    }
                               }
@@ -571,17 +674,31 @@
                               }
                          },
                          "404": {
-                              "description": "Not Found: the contact does not exist or belongs to another user",
+                              "description": "Not Found: the contact does not exist or belongs to another user, or contactId is not a number",
                               "content": {
                                    "application/json": {
                                         "schema": {
                                              "$ref": "#/components/schemas/Error"
                                         },
-                                        "example": {
-                                             "success": false,
-                                             "message": "Rejected to find a contact",
-                                             "errors": "Contact not found",
-                                             "data": {}
+                                        "examples": {
+                                             "contact": {
+                                                  "summary": "Contact not found",
+                                                  "value": {
+                                                       "success": false,
+                                                       "message": "Rejected to find a contact",
+                                                       "errors": "Contact not found",
+                                                       "data": {}
+                                                  }
+                                             },
+                                             "route": {
+                                                  "summary": "contactId is not a number",
+                                                  "value": {
+                                                       "success": false,
+                                                       "message": "Route not found",
+                                                       "errors": "Cannot GET /api/v1/contacts/abc",
+                                                       "data": {}
+                                                  }
+                                             }
                                         }
                                    }
                               }
@@ -612,7 +729,7 @@
                     "type": "apiKey",
                     "in": "cookie",
                     "name": "login",
-                    "description": "JWT set as an httpOnly cookie by POST /api/v1/users/login. Expires after EXPIRES_IN, or right away on logout."
+                    "description": "JWT set as the login cookie by POST /api/v1/users/login. The cookie is httpOnly, Secure and SameSite=Strict, and lasts until the browser closes. The token inside expires after EXPIRES_IN from .env (default 1h), or right away on logout."
                }
           },
           "schemas": {

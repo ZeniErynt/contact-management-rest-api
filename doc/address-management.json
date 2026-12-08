@@ -2,7 +2,7 @@
      "openapi": "3.0.3",
      "info": {
           "title": "Contact Management System RESTful API - Address",
-          "description": "Addresses of a contact owned by the logged in user.",
+          "description": "Addresses of a contact owned by the logged in user.\n\nEvery response uses the same JSON envelope: success, message, data and errors. A request body that is not valid JSON is rejected with 400 \"Invalid request body\", and an unknown route, or a path id that is not a number, returns 404 \"Route not found\".",
           "version": "1.0",
           "contact": {
                "name": "Muhammad Zaini Gunanda",
@@ -11,8 +11,18 @@
      },
      "servers": [
           {
-               "url": "http://localhost:3000",
-               "description": "Local server (docker compose or npm run start)"
+               "url": "http://{host}:{port}",
+               "description": "Local server (docker compose or npm run start)",
+               "variables": {
+                    "host": {
+                         "default": "localhost",
+                         "description": "Where the API is reachable, the server binds to HOST from .env (default 0.0.0.0)"
+                    },
+                    "port": {
+                         "default": "3000",
+                         "description": "PORT from .env (default 3000)"
+                    }
+               }
           }
      ],
      "paths": {
@@ -82,26 +92,40 @@
                               }
                          },
                          "400": {
-                              "description": "Bad Request: validation failed",
+                              "description": "Bad Request: validation failed or the body is not valid JSON",
                               "content": {
                                    "application/json": {
                                         "schema": {
                                              "$ref": "#/components/schemas/Error"
                                         },
-                                        "example": {
-                                             "success": false,
-                                             "message": "Validation failed. Please check your input.",
-                                             "errors": [
-                                                  {
-                                                       "path": "country",
-                                                       "message": "String must contain at least 1 character(s)"
-                                                  },
-                                                  {
-                                                       "path": "postal_code",
-                                                       "message": "String must contain at most 10 character(s)"
+                                        "examples": {
+                                             "validation": {
+                                                  "summary": "Validation failed",
+                                                  "value": {
+                                                       "success": false,
+                                                       "message": "Validation failed. Please check your input.",
+                                                       "errors": [
+                                                            {
+                                                                 "path": "country",
+                                                                 "message": "String must contain at least 1 character(s)"
+                                                            },
+                                                            {
+                                                                 "path": "postal_code",
+                                                                 "message": "String must contain at most 10 character(s)"
+                                                            }
+                                                       ],
+                                                       "data": {}
                                                   }
-                                             ],
-                                             "data": {}
+                                             },
+                                             "malformedJson": {
+                                                  "summary": "Body is not valid JSON",
+                                                  "value": {
+                                                       "success": false,
+                                                       "message": "Invalid request body",
+                                                       "errors": "Unexpected end of JSON input",
+                                                       "data": {}
+                                                  }
+                                             }
                                         }
                                    }
                               }
@@ -123,17 +147,31 @@
                               }
                          },
                          "404": {
-                              "description": "Not Found: the contact does not exist or belongs to another user",
+                              "description": "Not Found: the contact does not exist or belongs to another user, or contactId is not a number",
                               "content": {
                                    "application/json": {
                                         "schema": {
                                              "$ref": "#/components/schemas/Error"
                                         },
-                                        "example": {
-                                             "success": false,
-                                             "message": "Rejected to find a contact",
-                                             "errors": "Contact not found",
-                                             "data": {}
+                                        "examples": {
+                                             "contact": {
+                                                  "summary": "Contact not found",
+                                                  "value": {
+                                                       "success": false,
+                                                       "message": "Rejected to find a contact",
+                                                       "errors": "Contact not found",
+                                                       "data": {}
+                                                  }
+                                             },
+                                             "route": {
+                                                  "summary": "contactId is not a number",
+                                                  "value": {
+                                                       "success": false,
+                                                       "message": "Route not found",
+                                                       "errors": "Cannot GET /api/v1/contacts/abc",
+                                                       "data": {}
+                                                  }
+                                             }
                                         }
                                    }
                               }
@@ -210,17 +248,31 @@
                               }
                          },
                          "404": {
-                              "description": "Not Found: the contact does not exist or belongs to another user",
+                              "description": "Not Found: the contact does not exist or belongs to another user, or contactId is not a number",
                               "content": {
                                    "application/json": {
                                         "schema": {
                                              "$ref": "#/components/schemas/Error"
                                         },
-                                        "example": {
-                                             "success": false,
-                                             "message": "Rejected to find a contact",
-                                             "errors": "Contact not found",
-                                             "data": {}
+                                        "examples": {
+                                             "contact": {
+                                                  "summary": "Contact not found",
+                                                  "value": {
+                                                       "success": false,
+                                                       "message": "Rejected to find a contact",
+                                                       "errors": "Contact not found",
+                                                       "data": {}
+                                                  }
+                                             },
+                                             "route": {
+                                                  "summary": "contactId is not a number",
+                                                  "value": {
+                                                       "success": false,
+                                                       "message": "Route not found",
+                                                       "errors": "Cannot GET /api/v1/contacts/abc",
+                                                       "data": {}
+                                                  }
+                                             }
                                         }
                                    }
                               }
@@ -319,7 +371,7 @@
                               }
                          },
                          "404": {
-                              "description": "Not Found: the contact or the address does not exist",
+                              "description": "Not Found: the contact or the address does not exist, or an id is not a number",
                               "content": {
                                    "application/json": {
                                         "schema": {
@@ -341,6 +393,15 @@
                                                        "success": false,
                                                        "message": "Rejected to find an address",
                                                        "errors": "Address not found",
+                                                       "data": {}
+                                                  }
+                                             },
+                                             "route": {
+                                                  "summary": "addressId is not a number",
+                                                  "value": {
+                                                       "success": false,
+                                                       "message": "Route not found",
+                                                       "errors": "Cannot GET /api/v1/contacts/1/addresses/abc",
                                                        "data": {}
                                                   }
                                              }
@@ -416,22 +477,36 @@
                               }
                          },
                          "400": {
-                              "description": "Bad Request: validation failed",
+                              "description": "Bad Request: validation failed or the body is not valid JSON",
                               "content": {
                                    "application/json": {
                                         "schema": {
                                              "$ref": "#/components/schemas/Error"
                                         },
-                                        "example": {
-                                             "success": false,
-                                             "message": "Validation failed. Please check your input.",
-                                             "errors": [
-                                                  {
-                                                       "path": "country",
-                                                       "message": "Required"
+                                        "examples": {
+                                             "validation": {
+                                                  "summary": "Validation failed",
+                                                  "value": {
+                                                       "success": false,
+                                                       "message": "Validation failed. Please check your input.",
+                                                       "errors": [
+                                                            {
+                                                                 "path": "country",
+                                                                 "message": "Required"
+                                                            }
+                                                       ],
+                                                       "data": {}
                                                   }
-                                             ],
-                                             "data": {}
+                                             },
+                                             "malformedJson": {
+                                                  "summary": "Body is not valid JSON",
+                                                  "value": {
+                                                       "success": false,
+                                                       "message": "Invalid request body",
+                                                       "errors": "Unexpected end of JSON input",
+                                                       "data": {}
+                                                  }
+                                             }
                                         }
                                    }
                               }
@@ -453,7 +528,7 @@
                               }
                          },
                          "404": {
-                              "description": "Not Found: the contact or the address does not exist",
+                              "description": "Not Found: the contact or the address does not exist, or an id is not a number",
                               "content": {
                                    "application/json": {
                                         "schema": {
@@ -475,6 +550,15 @@
                                                        "success": false,
                                                        "message": "Rejected to find an address",
                                                        "errors": "Address not found",
+                                                       "data": {}
+                                                  }
+                                             },
+                                             "route": {
+                                                  "summary": "addressId is not a number",
+                                                  "value": {
+                                                       "success": false,
+                                                       "message": "Route not found",
+                                                       "errors": "Cannot GET /api/v1/contacts/1/addresses/abc",
                                                        "data": {}
                                                   }
                                              }
@@ -545,7 +629,7 @@
                               }
                          },
                          "404": {
-                              "description": "Not Found: the contact or the address does not exist",
+                              "description": "Not Found: the contact or the address does not exist, or an id is not a number",
                               "content": {
                                    "application/json": {
                                         "schema": {
@@ -567,6 +651,15 @@
                                                        "success": false,
                                                        "message": "Rejected to find an address",
                                                        "errors": "Address not found",
+                                                       "data": {}
+                                                  }
+                                             },
+                                             "route": {
+                                                  "summary": "addressId is not a number",
+                                                  "value": {
+                                                       "success": false,
+                                                       "message": "Route not found",
+                                                       "errors": "Cannot GET /api/v1/contacts/1/addresses/abc",
                                                        "data": {}
                                                   }
                                              }
@@ -600,7 +693,7 @@
                     "type": "apiKey",
                     "in": "cookie",
                     "name": "login",
-                    "description": "JWT set as an httpOnly cookie by POST /api/v1/users/login. Expires after EXPIRES_IN, or right away on logout."
+                    "description": "JWT set as the login cookie by POST /api/v1/users/login. The cookie is httpOnly, Secure and SameSite=Strict, and lasts until the browser closes. The token inside expires after EXPIRES_IN from .env (default 1h), or right away on logout."
                }
           },
           "schemas": {

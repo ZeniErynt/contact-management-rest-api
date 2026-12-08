@@ -2,7 +2,7 @@
      "openapi": "3.0.3",
      "info": {
           "title": "Contact Management System RESTful API - User",
-          "description": "Registration, cookie-based JWT authentication and profile management.",
+          "description": "Registration, cookie-based JWT authentication and profile management.\n\nEvery response uses the same JSON envelope: success, message, data and errors. A request body that is not valid JSON is rejected with 400 \"Invalid request body\", and an unknown route, or a path id that is not a number, returns 404 \"Route not found\".",
           "version": "1.0",
           "contact": {
                "name": "Muhammad Zaini Gunanda",
@@ -11,8 +11,18 @@
      },
      "servers": [
           {
-               "url": "http://localhost:3000",
-               "description": "Local server (docker compose or npm run start)"
+               "url": "http://{host}:{port}",
+               "description": "Local server (docker compose or npm run start)",
+               "variables": {
+                    "host": {
+                         "default": "localhost",
+                         "description": "Where the API is reachable, the server binds to HOST from .env (default 0.0.0.0)"
+                    },
+                    "port": {
+                         "default": "3000",
+                         "description": "PORT from .env (default 3000)"
+                    }
+               }
           }
      ],
      "paths": {
@@ -22,7 +32,7 @@
                          "User Management"
                     ],
                     "summary": "Register",
-                    "description": "Register a new user.",
+                    "description": "Register a new user. The username is the user's id and cannot be changed later.",
                     "requestBody": {
                          "required": true,
                          "content": {
@@ -59,30 +69,44 @@
                               }
                          },
                          "400": {
-                              "description": "Bad Request: validation failed",
+                              "description": "Bad Request: validation failed or the body is not valid JSON",
                               "content": {
                                    "application/json": {
                                         "schema": {
                                              "$ref": "#/components/schemas/Error"
                                         },
-                                        "example": {
-                                             "success": false,
-                                             "message": "Validation failed. Please check your input.",
-                                             "errors": [
-                                                  {
-                                                       "path": "username",
-                                                       "message": "String must contain at least 5 character(s)"
-                                                  },
-                                                  {
-                                                       "path": "name",
-                                                       "message": "String must contain at least 5 character(s)"
-                                                  },
-                                                  {
-                                                       "path": "password",
-                                                       "message": "Invalid"
+                                        "examples": {
+                                             "validation": {
+                                                  "summary": "Validation failed",
+                                                  "value": {
+                                                       "success": false,
+                                                       "message": "Validation failed. Please check your input.",
+                                                       "errors": [
+                                                            {
+                                                                 "path": "username",
+                                                                 "message": "String must contain at least 5 character(s)"
+                                                            },
+                                                            {
+                                                                 "path": "name",
+                                                                 "message": "String must contain at least 5 character(s)"
+                                                            },
+                                                            {
+                                                                 "path": "password",
+                                                                 "message": "Invalid"
+                                                            }
+                                                       ],
+                                                       "data": {}
                                                   }
-                                             ],
-                                             "data": {}
+                                             },
+                                             "malformedJson": {
+                                                  "summary": "Body is not valid JSON",
+                                                  "value": {
+                                                       "success": false,
+                                                       "message": "Invalid request body",
+                                                       "errors": "Unexpected end of JSON input",
+                                                       "data": {}
+                                                  }
+                                             }
                                         }
                                    }
                               }
@@ -128,7 +152,7 @@
                          "User Management"
                     ],
                     "summary": "Login",
-                    "description": "Authenticate a user and set the JWT in the login cookie.",
+                    "description": "Authenticate a user and set the JWT in the login cookie. Every other endpoint except register needs this cookie.",
                     "requestBody": {
                          "required": true,
                          "content": {
@@ -173,30 +197,44 @@
                               }
                          },
                          "400": {
-                              "description": "Bad Request: validation failed",
+                              "description": "Bad Request: validation failed or the body is not valid JSON",
                               "content": {
                                    "application/json": {
                                         "schema": {
                                              "$ref": "#/components/schemas/Error"
                                         },
-                                        "example": {
-                                             "success": false,
-                                             "message": "Validation failed. Please check your input.",
-                                             "errors": [
-                                                  {
-                                                       "path": "username",
-                                                       "message": "String must contain at least 5 character(s)"
-                                                  },
-                                                  {
-                                                       "path": "password",
-                                                       "message": "String must contain at least 5 character(s)"
-                                                  },
-                                                  {
-                                                       "path": "password",
-                                                       "message": "Invalid"
+                                        "examples": {
+                                             "validation": {
+                                                  "summary": "Validation failed",
+                                                  "value": {
+                                                       "success": false,
+                                                       "message": "Validation failed. Please check your input.",
+                                                       "errors": [
+                                                            {
+                                                                 "path": "username",
+                                                                 "message": "String must contain at least 5 character(s)"
+                                                            },
+                                                            {
+                                                                 "path": "password",
+                                                                 "message": "String must contain at least 5 character(s)"
+                                                            },
+                                                            {
+                                                                 "path": "password",
+                                                                 "message": "Invalid"
+                                                            }
+                                                       ],
+                                                       "data": {}
                                                   }
-                                             ],
-                                             "data": {}
+                                             },
+                                             "malformedJson": {
+                                                  "summary": "Body is not valid JSON",
+                                                  "value": {
+                                                       "success": false,
+                                                       "message": "Invalid request body",
+                                                       "errors": "Unexpected end of JSON input",
+                                                       "data": {}
+                                                  }
+                                             }
                                         }
                                    }
                               }
@@ -325,7 +363,7 @@
                          "User Management"
                     ],
                     "summary": "Update Profile",
-                    "description": "Update the name and/or password of the logged in user. Changing the password requires the current password in old_password.",
+                    "description": "Update the name and/or password of the logged in user. Changing the password requires the current password in old_password. Fields that are left out keep their current value, so an empty body returns the user unchanged. Other tokens of the user stay valid after a password change.",
                     "security": [
                          {
                               "cookieAuth": []
@@ -367,7 +405,7 @@
                               }
                          },
                          "400": {
-                              "description": "Bad Request: validation failed, or old_password is wrong",
+                              "description": "Bad Request: validation failed or the body is not valid JSON",
                               "content": {
                                    "application/json": {
                                         "schema": {
@@ -408,6 +446,15 @@
                                                        "success": false,
                                                        "message": "Rejected to update a user",
                                                        "errors": "Old password is wrong",
+                                                       "data": {}
+                                                  }
+                                             },
+                                             "malformedJson": {
+                                                  "summary": "Body is not valid JSON",
+                                                  "value": {
+                                                       "success": false,
+                                                       "message": "Invalid request body",
+                                                       "errors": "Unexpected end of JSON input",
                                                        "data": {}
                                                   }
                                              }
@@ -546,7 +593,7 @@
                     "type": "apiKey",
                     "in": "cookie",
                     "name": "login",
-                    "description": "JWT set as an httpOnly cookie by POST /api/v1/users/login. Expires after EXPIRES_IN, or right away on logout."
+                    "description": "JWT set as the login cookie by POST /api/v1/users/login. The cookie is httpOnly, Secure and SameSite=Strict, and lasts until the browser closes. The token inside expires after EXPIRES_IN from .env (default 1h), or right away on logout."
                }
           },
           "schemas": {
